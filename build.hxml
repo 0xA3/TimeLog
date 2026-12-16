@@ -6,4 +6,4 @@
 -debug
 -dce full
 -main timelog.Main
---js bin/app.js
+--js dist/app.js

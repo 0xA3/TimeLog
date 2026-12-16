@@ -1,0 +1,8 @@
+{
+"version":3,
+"file":"app.js",
+"sourceRoot":"",
+"sources":["file:///D:/Programs/Coding/HaxeToolkit/haxe/std/haxe/iterators/ArrayIterator.hx","file:///D:/Projekte/TimeLog/app/src/tauri/Bridge.hx","file:///D:/Projekte/TimeLog/app/src/timelog/Main.hx","file:///D:/Programs/Coding/HaxeToolkit/haxe/std/js/_std/Std.hx"],
+"names":[],
+"mappings":";;;oBA2BA;AAAA,EAEmB,AAAlB,eAAkB;AAFnB,EASE,aAAa;AATf;WAiBE;AAAA,SAAO,eAAU;AAAjB;QAQA;AAAA,SAAO,WAAM;AAAb;;;wBCzCA;AAAA,SAAe;AAAf;sBAWA;AAAA,SAAO;AAAP;;;eCdA;AAAA,0BAAgC,mBAAoB;AAApD;mBAG6C;AAAA,EAC7C,SAAS,+BAAgC;AADI,EAE7C,EAAI,OAAM,MACT;AAAA,oBAAiB,6BAAuB,4BAA4B;AAApE;AAH4C;;AC0ErC;AAAA;;;;"
+}
