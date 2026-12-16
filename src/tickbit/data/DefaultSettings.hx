@@ -1,0 +1,34 @@
+﻿package tickbit.data;
+
+import timelog.model.Models.Settings;
+
+class DefaultSettings {
+
+	public static function create():Settings {
+		return {
+			background: "light",
+			buttonColor: "blue",
+			language: "default",
+			recordingBelowTwoMinutes: "ask",
+			timeCorrection: "ask",
+			showArchive: false,
+			showTags: true,
+			showNotes: true,
+			markOverlaps: true,
+			dateFormat: "short",
+			dateSeparator: "dot",
+			durationFormat: "hoursMinutes",
+			timeFormat: "h24",
+			decimalSeparator: "point",
+			firstDayOfWeek: "monday",
+			exportDateFormat: "dd.MM.yyyy",
+			exportSort: "ascending",
+			pdfCombine: false,
+			pdfPaperSize: "a4",
+			pdfOrientation: "portrait",
+			pdfTitle: "Time recording",
+			wifiPort: 8080,
+			wifiPassword: ""
+		};
+	}
+}
