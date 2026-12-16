@@ -18,7 +18,6 @@ typedef Project = {
 
 typedef Activity = {
 	var id:Int;
-	var projectId:Int;
 	var name:String;
 	var createdAt:Float;
 }

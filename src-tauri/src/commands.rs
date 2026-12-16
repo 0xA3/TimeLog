@@ -90,9 +90,29 @@ pub fn save_activity(state: State<'_, AppState>, input: ActivityInput) -> Result
 }
 
 #[tauri::command]
-pub fn delete_activity(state: State<'_, AppState>, id: i64) -> Result<(), String> {
+pub fn list_all_activities(state: State<'_, AppState>) -> Result<Vec<Activity>, String> {
     let storage = state.storage.lock().map_err(lock_err)?;
-    storage.delete_activity(id)
+    storage.list_all_activities()
+}
+
+#[tauri::command]
+pub fn add_project_activity(
+    state: State<'_, AppState>,
+    project_id: i64,
+    activity_id: i64,
+) -> Result<Activity, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.add_project_activity(project_id, activity_id)
+}
+
+#[tauri::command]
+pub fn delete_activity(
+    state: State<'_, AppState>,
+    project_id: i64,
+    activity_id: i64,
+) -> Result<(), String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.delete_activity(project_id, activity_id)
 }
 
 #[tauri::command]

@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_VERSION: i64 = 2;
 const SETTINGS_KEY: &str = "settings";
 const ACTIVE_TIMER_KEY: &str = "active_timer";
 
@@ -63,73 +63,126 @@ impl Storage {
             .conn
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(|e| e.to_string())?;
-        if version < SCHEMA_VERSION {
+        if version == 0 {
+            self.create_schema_v2()?;
             self.conn
-                .execute_batch(
-                    "CREATE TABLE IF NOT EXISTS clients (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        name TEXT NOT NULL,
-                        archived INTEGER NOT NULL DEFAULT 0,
-                        created_at INTEGER NOT NULL
-                    );
-
-                    CREATE TABLE IF NOT EXISTS projects (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
-                        name TEXT NOT NULL,
-                        hourly_rate_cents INTEGER,
-                        archived INTEGER NOT NULL DEFAULT 0,
-                        created_at INTEGER NOT NULL
-                    );
-
-                    CREATE TABLE IF NOT EXISTS activities (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-                        name TEXT NOT NULL,
-                        created_at INTEGER NOT NULL
-                    );
-
-                    CREATE TABLE IF NOT EXISTS entries (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-                        activity_id INTEGER NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
-                        start_ms INTEGER NOT NULL,
-                        end_ms INTEGER NOT NULL,
-                        notes TEXT NOT NULL DEFAULT '',
-                        is_pause INTEGER NOT NULL DEFAULT 0,
-                        created_at INTEGER NOT NULL,
-                        CHECK (end_ms >= start_ms)
-                    );
-
-                    CREATE TABLE IF NOT EXISTS tags (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        name TEXT NOT NULL,
-                        created_at INTEGER NOT NULL
-                    );
-
-                    CREATE TABLE IF NOT EXISTS entry_tags (
-                        entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
-                        tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
-                        PRIMARY KEY (entry_id, tag_id)
-                    );
-
-                    CREATE TABLE IF NOT EXISTS settings (
-                        key TEXT PRIMARY KEY,
-                        value TEXT NOT NULL
-                    );
-
-                    CREATE INDEX IF NOT EXISTS idx_projects_client ON projects(client_id);
-                    CREATE INDEX IF NOT EXISTS idx_activities_project ON activities(project_id);
-                    CREATE INDEX IF NOT EXISTS idx_entries_project ON entries(project_id);
-                    CREATE INDEX IF NOT EXISTS idx_entries_start ON entries(start_ms);
-                    CREATE INDEX IF NOT EXISTS idx_entry_tags_tag ON entry_tags(tag_id);",
-                )
+                .pragma_update(None, "user_version", SCHEMA_VERSION)
                 .map_err(|e| e.to_string())?;
+        } else if version < SCHEMA_VERSION {
+            self.migrate_to_v2()?;
             self.conn
                 .pragma_update(None, "user_version", SCHEMA_VERSION)
                 .map_err(|e| e.to_string())?;
         }
         Ok(())
+    }
+
+    fn create_schema_v2(&self) -> Result<(), String> {
+        self.conn
+            .execute_batch(
+                "CREATE TABLE IF NOT EXISTS clients (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    archived INTEGER NOT NULL DEFAULT 0,
+                    created_at INTEGER NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS projects (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+                    name TEXT NOT NULL,
+                    hourly_rate_cents INTEGER,
+                    archived INTEGER NOT NULL DEFAULT 0,
+                    created_at INTEGER NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS activities (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS project_activities (
+                    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                    activity_id INTEGER NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+                    PRIMARY KEY (project_id, activity_id)
+                );
+
+                CREATE TABLE IF NOT EXISTS entries (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                    activity_id INTEGER NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+                    start_ms INTEGER NOT NULL,
+                    end_ms INTEGER NOT NULL,
+                    notes TEXT NOT NULL DEFAULT '',
+                    is_pause INTEGER NOT NULL DEFAULT 0,
+                    created_at INTEGER NOT NULL,
+                    CHECK (end_ms >= start_ms)
+                );
+
+                CREATE TABLE IF NOT EXISTS tags (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS entry_tags (
+                    entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+                    tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+                    PRIMARY KEY (entry_id, tag_id)
+                );
+
+                CREATE TABLE IF NOT EXISTS settings (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_projects_client ON projects(client_id);
+                CREATE INDEX IF NOT EXISTS idx_project_activities_activity ON project_activities(activity_id);
+                CREATE INDEX IF NOT EXISTS idx_entries_project ON entries(project_id);
+                CREATE INDEX IF NOT EXISTS idx_entries_start ON entries(start_ms);
+                CREATE INDEX IF NOT EXISTS idx_entry_tags_tag ON entry_tags(tag_id);",
+            )
+            .map_err(|e| e.to_string())
+    }
+
+    /// v1 stored one project per activity. v2 makes activities global and links
+    /// them to projects through `project_activities`.
+    fn migrate_to_v2(&self) -> Result<(), String> {
+        self.conn
+            .execute_batch(
+                "PRAGMA foreign_keys = OFF;
+                 BEGIN;
+                 CREATE TABLE activities_new (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                 );
+                 INSERT INTO activities_new (id, name, created_at)
+                    SELECT id, name, created_at FROM activities;
+                 CREATE TABLE project_activities_tmp (
+                    project_id INTEGER NOT NULL,
+                    activity_id INTEGER NOT NULL,
+                    PRIMARY KEY (project_id, activity_id)
+                 );
+                 INSERT OR IGNORE INTO project_activities_tmp (project_id, activity_id)
+                    SELECT project_id, id FROM activities;
+                 DROP TABLE activities;
+                 ALTER TABLE activities_new RENAME TO activities;
+                 CREATE TABLE project_activities (
+                    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                    activity_id INTEGER NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+                    PRIMARY KEY (project_id, activity_id)
+                 );
+                 INSERT OR IGNORE INTO project_activities (project_id, activity_id)
+                    SELECT project_id, activity_id FROM project_activities_tmp;
+                 DROP TABLE project_activities_tmp;
+                 CREATE INDEX IF NOT EXISTS idx_project_activities_activity
+                    ON project_activities(activity_id);
+                 COMMIT;
+                 PRAGMA foreign_keys = ON;",
+            )
+            .map_err(|e| e.to_string())
     }
 
     fn validate_name(name: &str, kind: &str) -> Result<String, String> {
@@ -236,6 +289,7 @@ impl Storage {
         if changed == 0 {
             return Err(format!("Client {id} not found"));
         }
+        self.cleanup_orphan_activities()?;
         Ok(())
     }
 
@@ -353,6 +407,7 @@ impl Storage {
         if changed == 0 {
             return Err(format!("Project {id} not found"));
         }
+        self.cleanup_orphan_activities()?;
         Ok(())
     }
 
@@ -372,23 +427,54 @@ impl Storage {
 
     // ---------- Activities ----------
 
+    fn cleanup_orphan_activities(&self) -> Result<(), String> {
+        self.conn
+            .execute(
+                "DELETE FROM activities
+                 WHERE id NOT IN (SELECT activity_id FROM project_activities)",
+                [],
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
     pub fn list_activities(&self, project_id: i64) -> Result<Vec<Activity>, String> {
         let mut stmt = self
             .conn
             .prepare(
-                "SELECT id, project_id, name, created_at
-                 FROM activities
-                 WHERE project_id = ?1
-                 ORDER BY name COLLATE NOCASE, id",
+                "SELECT a.id, a.name, a.created_at
+                 FROM activities a
+                 JOIN project_activities pa ON pa.activity_id = a.id
+                 WHERE pa.project_id = ?1
+                 ORDER BY a.name COLLATE NOCASE, a.id",
             )
             .map_err(|e| e.to_string())?;
         let rows = stmt
             .query_map(params![project_id], |row| {
                 Ok(Activity {
                     id: row.get(0)?,
-                    project_id: row.get(1)?,
-                    name: row.get(2)?,
-                    created_at: row.get(3)?,
+                    name: row.get(1)?,
+                    created_at: row.get(2)?,
+                })
+            })
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    }
+
+    pub fn list_all_activities(&self) -> Result<Vec<Activity>, String> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, name, created_at FROM activities
+                 ORDER BY name COLLATE NOCASE, id",
+            )
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map([], |row| {
+                Ok(Activity {
+                    id: row.get(0)?,
+                    name: row.get(1)?,
+                    created_at: row.get(2)?,
                 })
             })
             .map_err(|e| e.to_string())?;
@@ -398,20 +484,54 @@ impl Storage {
     fn get_activity(&self, id: i64) -> Result<Activity, String> {
         self.conn
             .query_row(
-                "SELECT id, project_id, name, created_at FROM activities WHERE id = ?1",
+                "SELECT id, name, created_at FROM activities WHERE id = ?1",
                 params![id],
                 |row| {
                     Ok(Activity {
                         id: row.get(0)?,
-                        project_id: row.get(1)?,
-                        name: row.get(2)?,
-                        created_at: row.get(3)?,
+                        name: row.get(1)?,
+                        created_at: row.get(2)?,
                     })
                 },
             )
             .optional()
             .map_err(|e| e.to_string())?
             .ok_or_else(|| format!("Activity {id} not found"))
+    }
+
+    fn link_project_activity(&self, project_id: i64, activity_id: i64) -> Result<(), String> {
+        let activity_exists: Option<i64> = self
+            .conn
+            .query_row(
+                "SELECT 1 FROM activities WHERE id = ?1",
+                params![activity_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        if activity_exists.is_none() {
+            return Err(format!("Activity {activity_id} not found"));
+        }
+        self.conn
+            .execute(
+                "INSERT OR IGNORE INTO project_activities (project_id, activity_id)
+                 VALUES (?1, ?2)",
+                params![project_id, activity_id],
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    pub fn add_project_activity(
+        &self,
+        project_id: i64,
+        activity_id: i64,
+    ) -> Result<Activity, String> {
+        if !self.project_exists(project_id)? {
+            return Err(format!("Project {project_id} not found"));
+        }
+        self.link_project_activity(project_id, activity_id)?;
+        self.get_activity(activity_id)
     }
 
     pub fn save_activity(&self, input: ActivityInput) -> Result<Activity, String> {
@@ -424,35 +544,85 @@ impl Storage {
                 let changed = self
                     .conn
                     .execute(
-                        "UPDATE activities SET project_id = ?1, name = ?2 WHERE id = ?3",
-                        params![input.project_id, name, id],
+                        "UPDATE activities SET name = ?1 WHERE id = ?2",
+                        params![name, id],
                     )
                     .map_err(|e| e.to_string())?;
                 if changed == 0 {
                     return Err(format!("Activity {id} not found"));
                 }
+                self.link_project_activity(input.project_id, id)?;
                 self.get_activity(id)
             }
             None => {
-                self.conn
-                    .execute(
-                        "INSERT INTO activities (project_id, name, created_at) VALUES (?1, ?2, ?3)",
-                        params![input.project_id, name, now_ms()],
+                let existing: Option<i64> = self
+                    .conn
+                    .query_row(
+                        "SELECT id FROM activities
+                         WHERE name = ?1 COLLATE NOCASE
+                         ORDER BY id LIMIT 1",
+                        params![name],
+                        |row| row.get(0),
                     )
+                    .optional()
                     .map_err(|e| e.to_string())?;
-                self.get_activity(self.conn.last_insert_rowid())
+                let activity_id = match existing {
+                    Some(id) => id,
+                    None => {
+                        self.conn
+                            .execute(
+                                "INSERT INTO activities (name, created_at) VALUES (?1, ?2)",
+                                params![name, now_ms()],
+                            )
+                            .map_err(|e| e.to_string())?;
+                        self.conn.last_insert_rowid()
+                    }
+                };
+                self.link_project_activity(input.project_id, activity_id)?;
+                self.get_activity(activity_id)
             }
         }
     }
 
-    pub fn delete_activity(&self, id: i64) -> Result<(), String> {
-        let changed = self
+    /// Removes an activity from one project. Log entries of that project for
+    /// this activity are deleted as well. The global activity is kept while
+    /// other projects still use it.
+    pub fn delete_activity(&self, project_id: i64, activity_id: i64) -> Result<(), String> {
+        let tx = self
             .conn
-            .execute("DELETE FROM activities WHERE id = ?1", params![id])
+            .unchecked_transaction()
+            .map_err(|e| e.to_string())?;
+        let changed = tx
+            .execute(
+                "DELETE FROM project_activities WHERE project_id = ?1 AND activity_id = ?2",
+                params![project_id, activity_id],
+            )
             .map_err(|e| e.to_string())?;
         if changed == 0 {
-            return Err(format!("Activity {id} not found"));
+            return Err(format!(
+                "Activity {activity_id} is not assigned to project {project_id}"
+            ));
         }
+        tx.execute(
+            "DELETE FROM entries WHERE project_id = ?1 AND activity_id = ?2",
+            params![project_id, activity_id],
+        )
+        .map_err(|e| e.to_string())?;
+        let remaining: i64 = tx
+            .query_row(
+                "SELECT COUNT(*) FROM project_activities WHERE activity_id = ?1",
+                params![activity_id],
+                |row| row.get(0),
+            )
+            .map_err(|e| e.to_string())?;
+        if remaining == 0 {
+            tx.execute(
+                "DELETE FROM activities WHERE id = ?1",
+                params![activity_id],
+            )
+            .map_err(|e| e.to_string())?;
+        }
+        tx.commit().map_err(|e| e.to_string())?;
         Ok(())
     }
 
@@ -644,22 +814,34 @@ impl Storage {
         if !self.project_exists(project_id)? {
             return Err(format!("Project {project_id} not found"));
         }
-        let activity_project: Option<i64> = self
+        let activity_exists: Option<i64> = self
             .conn
             .query_row(
-                "SELECT project_id FROM activities WHERE id = ?1",
+                "SELECT 1 FROM activities WHERE id = ?1",
                 params![activity_id],
                 |row| row.get(0),
             )
             .optional()
             .map_err(|e| e.to_string())?;
-        match activity_project {
-            None => Err(format!("Activity {activity_id} not found")),
-            Some(pid) if pid != project_id => Err(format!(
-                "Activity {activity_id} does not belong to project {project_id}"
-            )),
-            Some(_) => Ok(()),
+        if activity_exists.is_none() {
+            return Err(format!("Activity {activity_id} not found"));
         }
+        let linked: Option<i64> = self
+            .conn
+            .query_row(
+                "SELECT 1 FROM project_activities
+                 WHERE project_id = ?1 AND activity_id = ?2",
+                params![project_id, activity_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        if linked.is_none() {
+            return Err(format!(
+                "Activity {activity_id} is not assigned to project {project_id}"
+            ));
+        }
+        Ok(())
     }
 
     fn replace_entry_tags(&self, entry_id: i64, tag_ids: &[i64]) -> Result<(), String> {
@@ -930,6 +1112,7 @@ impl Storage {
                 "BEGIN;
                  DELETE FROM entry_tags;
                  DELETE FROM entries;
+                 DELETE FROM project_activities;
                  DELETE FROM activities;
                  DELETE FROM projects;
                  DELETE FROM clients;
@@ -988,7 +1171,7 @@ mod tests {
         let (client, project, activity) = seed_project(&storage);
         assert_eq!(client.name, "Is3d");
         assert_eq!(project.hourly_rate_cents, Some(8550));
-        assert_eq!(activity.project_id, project.id);
+        assert_eq!(activity.name, "Vorbereitung");
 
         let archived = storage.set_client_archived(client.id, true).unwrap();
         assert!(archived.archived);
@@ -1193,6 +1376,168 @@ mod tests {
         let mut invalid = changed;
         invalid.wifi_port = 80;
         assert!(storage.save_settings(invalid).is_err());
+        fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn activities_are_shared_across_projects() {
+        let dir = temp_dir("shared");
+        let storage = Storage::open_in_memory(&dir).unwrap();
+        let (client, project1, activity) = seed_project(&storage);
+        let project2 = storage
+            .save_project(ProjectInput {
+                id: None,
+                client_id: client.id,
+                name: "Second".to_string(),
+                hourly_rate_cents: None,
+            })
+            .unwrap();
+
+        // Creating an activity with an existing name reuses and links it.
+        let reused = storage
+            .save_activity(ActivityInput {
+                id: None,
+                project_id: project2.id,
+                name: "vorbereitung".to_string(),
+            })
+            .unwrap();
+        assert_eq!(reused.id, activity.id);
+        assert_eq!(storage.list_all_activities().unwrap().len(), 1);
+        assert_eq!(storage.list_activities(project2.id).unwrap().len(), 1);
+
+        let debugging = storage
+            .save_activity(ActivityInput {
+                id: None,
+                project_id: project1.id,
+                name: "Debugging".to_string(),
+            })
+            .unwrap();
+        let linked = storage
+            .add_project_activity(project2.id, debugging.id)
+            .unwrap();
+        assert_eq!(linked.id, debugging.id);
+        assert_eq!(storage.list_activities(project2.id).unwrap().len(), 2);
+
+        let e1 = storage
+            .save_entry(EntryInput {
+                id: None,
+                project_id: project1.id,
+                activity_id: activity.id,
+                start_ms: 0,
+                end_ms: 1000,
+                notes: String::new(),
+                is_pause: false,
+                tag_ids: vec![],
+            })
+            .unwrap();
+        let e2 = storage
+            .save_entry(EntryInput {
+                id: None,
+                project_id: project2.id,
+                activity_id: activity.id,
+                start_ms: 2000,
+                end_ms: 3000,
+                notes: String::new(),
+                is_pause: false,
+                tag_ids: vec![],
+            })
+            .unwrap();
+
+        // Removing from project 1 leaves the shared activity for project 2.
+        storage.delete_activity(project1.id, activity.id).unwrap();
+        assert_eq!(storage.list_activities(project1.id).unwrap().len(), 1);
+        assert_eq!(storage.list_activities(project2.id).unwrap().len(), 2);
+        let entries = storage.list_entries().unwrap();
+        assert!(entries.iter().all(|e| e.id != e1.id));
+        assert!(entries.iter().any(|e| e.id == e2.id));
+
+        // Deleting project 2 removes the now unshared activity as well.
+        storage.delete_project(project2.id).unwrap();
+        let remaining_all = storage.list_all_activities().unwrap();
+        assert_eq!(remaining_all.len(), 1);
+        assert_eq!(remaining_all[0].id, debugging.id);
+        assert!(storage.list_entries().unwrap().is_empty());
+        fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn migrates_v1_database_to_shared_activities() {
+        let dir = temp_dir("migrate");
+        let db_path = dir.join("v1.db");
+        {
+            let conn = Connection::open(&db_path).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE clients (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    archived INTEGER NOT NULL DEFAULT 0,
+                    created_at INTEGER NOT NULL
+                );
+                CREATE TABLE projects (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+                    name TEXT NOT NULL,
+                    hourly_rate_cents INTEGER,
+                    archived INTEGER NOT NULL DEFAULT 0,
+                    created_at INTEGER NOT NULL
+                );
+                CREATE TABLE activities (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                    name TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                );
+                CREATE TABLE entries (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                    activity_id INTEGER NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+                    start_ms INTEGER NOT NULL,
+                    end_ms INTEGER NOT NULL,
+                    notes TEXT NOT NULL DEFAULT '',
+                    is_pause INTEGER NOT NULL DEFAULT 0,
+                    created_at INTEGER NOT NULL
+                );
+                CREATE TABLE tags (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                );
+                CREATE TABLE entry_tags (
+                    entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+                    tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+                    PRIMARY KEY (entry_id, tag_id)
+                );
+                CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                PRAGMA user_version = 1;
+                INSERT INTO clients (id, name, created_at) VALUES (1, 'Client', 1);
+                INSERT INTO projects (id, client_id, name, created_at) VALUES (1, 1, 'Project', 1);
+                INSERT INTO activities (id, project_id, name, created_at) VALUES (1, 1, 'Vorbereitung', 1);
+                INSERT INTO entries (id, project_id, activity_id, start_ms, end_ms, created_at)
+                    VALUES (1, 1, 1, 1000, 2000, 1);",
+            )
+            .unwrap();
+        }
+        let storage = Storage::open(&db_path).unwrap();
+        let activities = storage.list_activities(1).unwrap();
+        assert_eq!(activities.len(), 1);
+        assert_eq!(activities[0].name, "Vorbereitung");
+        let entries = storage.list_entries().unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].activity_name, "Vorbereitung");
+
+        let second = storage
+            .save_project(ProjectInput {
+                id: None,
+                client_id: 1,
+                name: "Second".to_string(),
+                hourly_rate_cents: None,
+            })
+            .unwrap();
+        storage
+            .add_project_activity(second.id, activities[0].id)
+            .unwrap();
+        assert_eq!(storage.list_activities(second.id).unwrap().len(), 1);
+        assert_eq!(storage.list_all_activities().unwrap().len(), 1);
         fs::remove_dir_all(dir).ok();
     }
 

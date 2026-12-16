@@ -323,6 +323,37 @@ class Theme {
 			outline: none;
 			font-family: inherit;
 		}
+		.activity-input-row {
+			display: flex;
+			align-items: flex-end;
+			gap: 8px;
+		}
+		.activity-input-row .text-input { flex: 1 1 auto; min-width: 0; }
+		.activity-pick-btn {
+			width: 46px;
+			height: 46px;
+			min-width: 46px;
+			background: var(--btn-bg);
+			color: #ffffff;
+			border: none;
+			border-radius: 2px;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			cursor: pointer;
+			box-shadow: 0 2px 3px rgba(0,0,0,.25);
+			padding: 0;
+			flex: 0 0 auto;
+		}
+		.activity-pick-btn svg { width: 28px; height: 28px; }
+		.picker-item {
+			padding: 12px 10px;
+			font-size: 16px;
+			cursor: pointer;
+			border-bottom: 1px solid var(--divider);
+		}
+		.picker-item:last-child { border-bottom: none; }
+		.picker-item:hover { background: rgba(127,127,127,.1); }
 		.radio-option {
 			display: flex;
 			align-items: center;
@@ -463,6 +494,23 @@ class Theme {
 		}
 		.row-check { color: var(--accent); display: inline-flex; align-items: center; flex: 0 0 auto; }
 		.row-check svg { width: 22px; height: 22px; }
+		.list-row.archived { opacity: .55; font-style: italic; }
+		.search-banner {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 4px 8px 4px 14px;
+			background: var(--selected);
+			color: var(--text);
+			font-size: 14px;
+			border-bottom: 1px solid var(--divider);
+		}
+		.search-clear {
+			width: 32px;
+			height: 32px;
+			min-width: 32px;
+		}
+		.search-clear svg { width: 20px; height: 20px; }
 		.list-row:hover { background: var(--selected); }
 		.list-row.selected { background: var(--selected); }
 		.empty-list {

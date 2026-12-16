@@ -1,6 +1,7 @@
 package timelog.util;
 
 import timelog.model.Models.Settings;
+using StringTools;
 
 class Format {
 
@@ -62,5 +63,37 @@ class Format {
 
 	public static function nowMs():Float {
 		return new js.lib.Date().getTime();
+	}
+
+	public static function rateInput(cents:Null<Int>, settings:Settings):String {
+		if (cents == null) {
+			return "";
+		}
+		var s:String = js.Syntax.code("{0}.toFixed(2)", cents / 100.0);
+		if (settings.decimalSeparator == "comma") {
+			s = s.split(".").join(",");
+		}
+		return s;
+	}
+
+	/**
+	 * Parses an hourly rate input into cents. Returns null for empty input
+	 * and -1 for invalid or negative input.
+	 */
+	public static function parseRateCents(text:String):Null<Int> {
+		var t = text.trim();
+		if (t == "") {
+			return null;
+		}
+		t = t.split(",").join(".");
+		var re = new EReg("^[0-9]+(\\.[0-9]+)?$", "");
+		if (!re.match(t)) {
+			return -1;
+		}
+		var f = Std.parseFloat(t);
+		if (f != f || f < 0) {
+			return -1;
+		}
+		return Math.round(f * 100);
 	}
 }

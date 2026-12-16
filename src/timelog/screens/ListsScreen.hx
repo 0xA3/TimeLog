@@ -1,5 +1,6 @@
 ﻿package timelog.screens;
 
+import js.html.InputElement;
 import tauri.Bridge;
 import timelog.App;
 import timelog.data.Api;
@@ -9,7 +10,9 @@ import timelog.model.Models.Project;
 import timelog.ui.Action;
 import timelog.ui.Components;
 import timelog.ui.Dom;
+import timelog.ui.Icons;
 import timelog.ui.ScreenView;
+import timelog.util.Format;
 using StringTools;
 
 class ListsScreen {
@@ -23,6 +26,11 @@ class ListsScreen {
 
 		var content = Dom.div("");
 		var reload:Void->Void = null;
+		var searchText:Null<String> = null;
+
+		function matches(name:String):Bool {
+			return searchText == null || searchText == "" || name.toLowerCase().indexOf(searchText) >= 0;
+		}
 
 		function showError(err:Dynamic):Void {
 			app.toast(app.t("settings.errorPrefix") + Std.string(err));
@@ -71,7 +79,37 @@ class ListsScreen {
 			app.back();
 		}
 
-		function renameClient(c:Client):Void {
+		function confirmText(key:String, name:String):String {
+			return app.t(key).split("{name}").join(name);
+		}
+
+		function prependSearchBanner():Void {
+			if (searchText == null) {
+				return;
+			}
+			var banner = Dom.div("search-banner");
+			banner.appendChild(Dom.span("search-banner-text", app.t("common.search") + ": " + searchText));
+			var clearBtn = Dom.iconButton("close", app.t("common.reset"), function() {
+				searchText = null;
+				reload();
+			}, "dark-hover");
+			clearBtn.classList.add("search-clear");
+			banner.appendChild(clearBtn);
+			content.appendChild(banner);
+		}
+
+		function openRowMenu(x:Float, y:Float, onEdit:Void->Void, onDelete:Void->Void, ?onArchive:Void->Void, ?archiveLabel:String):Void {
+			var items:Array<timelog.ui.Components.MenuEntry> = [
+				{ label: app.t("common.edit"), onClick: onEdit },
+				{ label: app.t("common.delete"), onClick: onDelete }
+			];
+			if (onArchive != null) {
+				items.push({ label: archiveLabel, onClick: onArchive });
+			}
+			Components.contextMenu(app, x, y, items);
+		}
+
+		function editClient(c:Client):Void {
 			Components.inputDialog(app, app.t("lists.renameClient"), c.name, function(name) {
 				var trimmed = name.trim();
 				if (trimmed == "" || trimmed == c.name) {
@@ -92,33 +130,66 @@ class ListsScreen {
 			});
 		}
 
-		function renameProject(p:Project):Void {
-			Components.inputDialog(app, app.t("lists.renameProject"), p.name, function(name) {
-				var trimmed = name.trim();
-				if (trimmed == "" || trimmed == p.name) {
-					return;
-				}
-				if (!Bridge.isAvailable()) {
-					app.toast(app.t("main.noBackend"));
-					return;
-				}
-				Api.saveProject({
-					id: p.id,
-					clientId: p.clientId,
-					name: trimmed,
-					hourlyRateCents: p.hourlyRateCents
-				}).then(function(updated) {
-					if (app.selectedProject != null && app.selectedProject.id == updated.id) {
-						app.selectedProject = updated;
+		function editProject(p:Project):Void {
+			var nameInput = cast(Dom.el("input", "text-input"), InputElement);
+			nameInput.type = "text";
+			nameInput.value = p.name;
+
+			var rateInput = cast(Dom.el("input", "text-input"), InputElement);
+			rateInput.type = "text";
+			rateInput.setAttribute("inputmode", "decimal");
+			rateInput.value = Format.rateInput(p.hourlyRateCents, app.settings);
+
+			var body = Dom.div("");
+			body.appendChild(Dom.div("field-label", app.t("lists.name")));
+			body.appendChild(nameInput);
+			body.appendChild(Dom.div("field-label", app.t("main.hourlyRate")));
+			body.appendChild(rateInput);
+
+			Components.showDialog(app, app.t("lists.editProject"), body, [
+				{ label: app.t("common.cancel"), onClick: function() {} },
+				{
+					label: app.t("common.ok"),
+					onClick: function() {
+						var trimmed = nameInput.value.trim();
+						if (trimmed == "") {
+							return;
+						}
+						var rate = Format.parseRateCents(rateInput.value);
+						if (rate == -1) {
+							app.toast(app.t("lists.invalidRate"));
+							editProject(p);
+							return;
+						}
+						if (!Bridge.isAvailable()) {
+							app.toast(app.t("main.noBackend"));
+							return;
+						}
+						Api.saveProject({
+							id: p.id,
+							clientId: p.clientId,
+							name: trimmed,
+							hourlyRateCents: rate
+						}).then(function(updated) {
+							if (app.selectedProject != null && app.selectedProject.id == updated.id) {
+								app.selectedProject = updated;
+							}
+							reload();
+						}).catchError(function(err) {
+							app.toast(app.t("settings.errorPrefix") + Std.string(err));
+						});
 					}
-					reload();
-				}).catchError(function(err) {
-					app.toast(app.t("settings.errorPrefix") + Std.string(err));
-				});
-			});
+				}
+			]);
+			nameInput.focus();
 		}
 
-		function renameActivity(a:Activity):Void {
+		function editActivity(a:Activity):Void {
+			if (app.selectedProject == null) {
+				app.toast(app.t("main.selectProjectFirst"));
+				return;
+			}
+			var projectId = app.selectedProject.id;
 			Components.inputDialog(app, app.t("lists.renameActivity"), a.name, function(name) {
 				var trimmed = name.trim();
 				if (trimmed == "" || trimmed == a.name) {
@@ -130,7 +201,7 @@ class ListsScreen {
 				}
 				Api.saveActivity({
 					id: a.id,
-					projectId: a.projectId,
+					projectId: projectId,
 					name: trimmed
 				}).then(function(updated) {
 					if (app.selectedActivity != null && app.selectedActivity.id == updated.id) {
@@ -143,15 +214,44 @@ class ListsScreen {
 			});
 		}
 
-		function confirmText(key:String, name:String):String {
-			return app.t(key).split("{name}").join(name);
+		function toggleArchiveClient(c:Client):Void {
+			if (app.activeTimer != null && app.activeTimer.clientId == c.id) {
+				app.toast(app.t("lists.cannotArchiveActive"));
+				return;
+			}
+			if (!Bridge.isAvailable()) {
+				app.toast(app.t("main.noBackend"));
+				return;
+			}
+			Api.setClientArchived(c.id, !c.archived).then(function(updated) {
+				if (app.selectedClient != null && app.selectedClient.id == updated.id) {
+					app.selectedClient = updated;
+				}
+				app.toast(app.t(updated.archived ? "lists.archivedToast" : "lists.reactivatedToast"));
+				reload();
+			}).catchError(function(err) {
+				app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			});
 		}
 
-		function openRowMenu(x:Float, y:Float, onEdit:Void->Void, onDelete:Void->Void):Void {
-			Components.contextMenu(app, x, y, [
-				{ label: app.t("common.edit"), onClick: onEdit },
-				{ label: app.t("common.delete"), onClick: onDelete }
-			]);
+		function toggleArchiveProject(p:Project):Void {
+			if (app.activeTimer != null && app.activeTimer.projectId == p.id) {
+				app.toast(app.t("lists.cannotArchiveActive"));
+				return;
+			}
+			if (!Bridge.isAvailable()) {
+				app.toast(app.t("main.noBackend"));
+				return;
+			}
+			Api.setProjectArchived(p.id, !p.archived).then(function(updated) {
+				if (app.selectedProject != null && app.selectedProject.id == updated.id) {
+					app.selectedProject = updated;
+				}
+				app.toast(app.t(updated.archived ? "lists.archivedToast" : "lists.reactivatedToast"));
+				reload();
+			}).catchError(function(err) {
+				app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			});
 		}
 
 		function deleteClient(c:Client):Void {
@@ -206,12 +306,17 @@ class ListsScreen {
 				app.toast(app.t("lists.cannotDeleteActive"));
 				return;
 			}
+			if (app.selectedProject == null) {
+				app.toast(app.t("main.selectProjectFirst"));
+				return;
+			}
+			var projectId = app.selectedProject.id;
 			Components.confirmDialog(app, app.t("lists.deleteActivity"), confirmText("lists.deleteActivityConfirm", a.name), app.t("common.delete"), function() {
 				if (!Bridge.isAvailable()) {
 					app.toast(app.t("main.noBackend"));
 					return;
 				}
-				Api.deleteActivity(a.id).then(function(_) {
+				Api.deleteActivity(projectId, a.id).then(function(_) {
 					if (app.selectedActivity != null && app.selectedActivity.id == a.id) {
 						app.selectedActivity = null;
 					}
@@ -225,38 +330,52 @@ class ListsScreen {
 
 		function renderClients(list:Array<Client>):Void {
 			Dom.clear(content);
-			if (list.length == 0) {
-				content.appendChild(Dom.div("empty-list", app.t("lists.empty")));
+			prependSearchBanner();
+			var visible = [for (c in list) if (matches(c.name)) c];
+			if (visible.length == 0) {
+				content.appendChild(Dom.div("empty-list", app.t(searchText != null ? "common.noEntries" : "lists.empty")));
 			}
-			for (c in list) {
+			for (c in visible) {
 				var item = c;
 				var selected = app.selectedClient != null && app.selectedClient.id == item.id;
-				var row = Dom.div("list-row" + (selected ? " selected" : ""), item.name);
-				Dom.onLongPress(row, function(px, py) openRowMenu(px, py, function() renameClient(item), function() deleteClient(item)), function() selectClient(item));
+				var label = item.archived ? item.name + " (" + app.t("lists.archivedLabel") + ")" : item.name;
+				var row = Dom.div("list-row" + (selected ? " selected" : "") + (item.archived ? " archived" : ""), label);
+				Dom.onLongPress(row,
+					function(px, py) openRowMenu(px, py, function() editClient(item), function() deleteClient(item), function() toggleArchiveClient(item), item.archived ? app.t("lists.reactivate") : app.t("lists.archive")),
+					function() selectClient(item)
+				);
 				content.appendChild(row);
 			}
 		}
 
 		function renderProjects(list:Array<Project>):Void {
 			Dom.clear(content);
-			if (list.length == 0) {
-				content.appendChild(Dom.div("empty-list", app.t("lists.empty")));
+			prependSearchBanner();
+			var visible = [for (p in list) if (matches(p.name)) p];
+			if (visible.length == 0) {
+				content.appendChild(Dom.div("empty-list", app.t(searchText != null ? "common.noEntries" : "lists.empty")));
 			}
-			for (p in list) {
+			for (p in visible) {
 				var item = p;
 				var selected = app.selectedProject != null && app.selectedProject.id == item.id;
-				var row = Dom.div("list-row" + (selected ? " selected" : ""), item.name);
-				Dom.onLongPress(row, function(px, py) openRowMenu(px, py, function() renameProject(item), function() deleteProject(item)), function() selectProject(item));
+				var label = item.archived ? item.name + " (" + app.t("lists.archivedLabel") + ")" : item.name;
+				var row = Dom.div("list-row" + (selected ? " selected" : "") + (item.archived ? " archived" : ""), label);
+				Dom.onLongPress(row,
+					function(px, py) openRowMenu(px, py, function() editProject(item), function() deleteProject(item), function() toggleArchiveProject(item), item.archived ? app.t("lists.reactivate") : app.t("lists.archive")),
+					function() selectProject(item)
+				);
 				content.appendChild(row);
 			}
 		}
 
 		function renderActivities(list:Array<Activity>):Void {
 			Dom.clear(content);
-			if (list.length == 0) {
-				content.appendChild(Dom.div("empty-list", app.t("lists.empty")));
+			prependSearchBanner();
+			var visible = [for (a in list) if (matches(a.name)) a];
+			if (visible.length == 0) {
+				content.appendChild(Dom.div("empty-list", app.t(searchText != null ? "common.noEntries" : "lists.empty")));
 			}
-			for (a in list) {
+			for (a in visible) {
 				var item = a;
 				var currentId:Null<Int> = null;
 				if (app.activeTimer != null) {
@@ -266,7 +385,10 @@ class ListsScreen {
 				}
 				var selected = currentId != null && currentId == item.id;
 				var row = Dom.div("list-row" + (selected ? " selected" : ""), item.name);
-				Dom.onLongPress(row, function(px, py) openRowMenu(px, py, function() renameActivity(item), function() deleteActivity(item)), function() selectActivity(item));
+				Dom.onLongPress(row,
+					function(px, py) openRowMenu(px, py, function() editActivity(item), function() deleteActivity(item)),
+					function() selectActivity(item)
+				);
 				content.appendChild(row);
 			}
 		}
@@ -298,17 +420,112 @@ class ListsScreen {
 			}
 		};
 
+		function openSearch():Void {
+			Components.inputDialog(app, app.t("common.search"), searchText != null ? searchText : "", function(text) {
+				var trimmed = text.trim().toLowerCase();
+				searchText = trimmed == "" ? null : trimmed;
+				reload();
+			});
+		}
+
+		function openActivityPicker(projectId:Int):Void {
+			if (!Bridge.isAvailable()) {
+				app.toast(app.t("main.noBackend"));
+				return;
+			}
+			Api.listAllActivities().then(function(all) {
+				if (all.length == 0) {
+					app.toast(app.t("lists.noActivities"));
+					return;
+				}
+				var body = Dom.div("picker-list");
+				for (a in all) {
+					var item = a;
+					var row = Dom.div("picker-item", item.name);
+					row.addEventListener("click", function(e) {
+						Components.closeDialogs(app);
+						Api.addProjectActivity(projectId, item.id).then(function(_) {
+							reload();
+						}).catchError(function(err) {
+							app.toast(app.t("settings.errorPrefix") + Std.string(err));
+						});
+					});
+					body.appendChild(row);
+				}
+				Components.showDialog(app, app.t("lists.pickActivity"), body, [
+					{ label: app.t("common.cancel"), onClick: function() {} }
+				]);
+			}).catchError(function(err) {
+				app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			});
+		}
+
+		function newActivityDialog():Void {
+			if (app.selectedProject == null) {
+				app.toast(app.t("main.selectProjectFirst"));
+				return;
+			}
+			if (!Bridge.isAvailable()) {
+				app.toast(app.t("main.noBackend"));
+				return;
+			}
+			var projectId = app.selectedProject.id;
+			var input = cast(Dom.el("input", "text-input"), InputElement);
+			input.type = "text";
+			input.value = "";
+
+			var pickBtn = Dom.button("activity-pick-btn", null, function() {
+				openActivityPicker(projectId);
+			});
+			pickBtn.title = app.t("lists.pickActivity");
+			pickBtn.setAttribute("aria-label", app.t("lists.pickActivity"));
+			pickBtn.appendChild(Icons.node("undo"));
+
+			var row = Dom.div("activity-input-row");
+			row.appendChild(input);
+			row.appendChild(pickBtn);
+			var body = Dom.div("");
+			body.appendChild(row);
+
+			Components.showDialog(app, app.t("lists.newActivity"), body, [
+				{ label: app.t("common.cancel"), onClick: function() {} },
+				{
+					label: app.t("common.ok"),
+					onClick: function() {
+						var trimmed = input.value.trim();
+						if (trimmed == "") {
+							return;
+						}
+						Api.saveActivity({
+							id: null,
+							projectId: projectId,
+							name: trimmed
+						}).then(function(a) {
+							reload();
+						}).catchError(function(err) {
+							app.toast(app.t("settings.errorPrefix") + Std.string(err));
+						});
+					}
+				}
+			]);
+			input.focus();
+		}
+
 		function addItem():Void {
+			if (scope == "activities") {
+				if (app.selectedProject == null) {
+					app.toast(app.t("main.selectProjectFirst"));
+					return;
+				}
+				newActivityDialog();
+				return;
+			}
 			if (scope == "projects" && app.selectedClient == null) {
 				app.toast(app.t("main.selectClientFirst"));
 				return;
 			}
-			if (scope == "activities" && app.selectedProject == null) {
-				app.toast(app.t("main.selectProjectFirst"));
-				return;
-			}
-			var titleKey = scope == "clients" ? "lists.newClient" : (scope == "projects" ? "lists.newProject" : "lists.newActivity");
-			Components.inputDialog(app, app.t(titleKey), "", function(name) {
+			var addTitleKey = scope == "clients" ? "lists.newClient" : "lists.newProject";
+			Components.inputDialog(app, app.t(addTitleKey), "", function(name) {
 				var trimmed = name.trim();
 				if (trimmed == "") {
 					return;
@@ -335,16 +552,7 @@ class ListsScreen {
 						}).catchError(function(err) {
 							app.toast(app.t("settings.errorPrefix") + Std.string(err));
 						});
-					case "activities":
-						Api.saveActivity({
-							id: null,
-							projectId: app.selectedProject.id,
-							name: trimmed
-						}).then(function(a) {
-							reload();
-						}).catchError(function(err) {
-							app.toast(app.t("settings.errorPrefix") + Std.string(err));
-						});
+					default:
 				}
 			});
 		}
@@ -361,9 +569,7 @@ class ListsScreen {
 				onClick: function() {
 					Components.menuSheet(app, app.t(titleKey), [
 						{ label: app.t("common.add"), onClick: addItem },
-						{ label: app.t("common.search"), onClick: function() Components.notImplemented(app) },
-						{ label: app.t("common.edit"), onClick: function() Components.notImplemented(app) },
-						{ label: app.t("common.delete"), onClick: function() Components.notImplemented(app) }
+						{ label: app.t("common.search"), onClick: openSearch }
 					]);
 				}
 			}

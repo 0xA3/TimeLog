@@ -40,7 +40,6 @@ pub struct ProjectInput {
 #[serde(rename_all = "camelCase")]
 pub struct Activity {
     pub id: i64,
-    pub project_id: i64,
     pub name: String,
     pub created_at: i64,
 }

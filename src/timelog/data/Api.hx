@@ -86,12 +86,20 @@ class Api {
 		return Bridge.invoke("list_activities", { projectId: projectId });
 	}
 
+	public static function listAllActivities():Promise<Array<Activity>> {
+		return Bridge.invoke("list_all_activities");
+	}
+
 	public static function saveActivity(input:ActivityInput):Promise<Activity> {
 		return Bridge.invoke("save_activity", { input: input });
 	}
 
-	public static function deleteActivity(id:Int):Promise<Bool> {
-		return Bridge.invoke("delete_activity", { id: id });
+	public static function addProjectActivity(projectId:Int, activityId:Int):Promise<Activity> {
+		return Bridge.invoke("add_project_activity", { projectId: projectId, activityId: activityId });
+	}
+
+	public static function deleteActivity(projectId:Int, activityId:Int):Promise<Dynamic> {
+		return Bridge.invoke("delete_activity", { projectId: projectId, activityId: activityId });
 	}
 
 	public static function listTags():Promise<Array<Tag>> {

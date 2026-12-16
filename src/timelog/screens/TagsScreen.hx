@@ -30,6 +30,59 @@ class TagsScreen {
 			render();
 		}
 
+		function editTag(t:Tag):Void {
+			Components.inputDialog(app, app.t("tags.editTag"), t.name, function(name) {
+				var trimmed = name.trim();
+				if (trimmed == "" || trimmed == t.name) {
+					return;
+				}
+				if (!Bridge.isAvailable()) {
+					app.toast(app.t("main.noBackend"));
+					return;
+				}
+				Api.saveTag({ id: t.id, name: trimmed }).then(function(updated) {
+					for (i in 0...allTags.length) {
+						if (allTags[i].id == updated.id) {
+							allTags[i] = updated;
+						}
+					}
+					render();
+				}).catchError(function(err) {
+					app.toast(app.t("settings.errorPrefix") + Std.string(err));
+				});
+			});
+		}
+
+		function deleteTag(t:Tag):Void {
+			var message = app.t("tags.deleteConfirm").split("{name}").join(t.name);
+			Components.confirmDialog(app, app.t("tags.deleteTag"), message, app.t("common.delete"), function() {
+				if (!Bridge.isAvailable()) {
+					app.toast(app.t("main.noBackend"));
+					return;
+				}
+				Api.deleteTag(t.id).then(function(_) {
+					allTags = [for (x in allTags) if (x.id != t.id) x];
+					selected = [for (id in selected) if (id != t.id) id];
+					if (app.activeTimer != null) {
+						app.activeTimer.tagIds = [for (id in app.activeTimer.tagIds) if (id != t.id) id];
+						app.activeTimer.pausedTagIds = [for (id in app.activeTimer.pausedTagIds) if (id != t.id) id];
+						app.saveTimer();
+					}
+					app.toast(app.t("lists.deleted"));
+					render();
+				}).catchError(function(err) {
+					app.toast(app.t("settings.errorPrefix") + Std.string(err));
+				});
+			});
+		}
+
+		function openTagMenu(x:Float, y:Float, t:Tag):Void {
+			Components.contextMenu(app, x, y, [
+				{ label: app.t("common.edit"), onClick: function() editTag(t) },
+				{ label: app.t("common.delete"), onClick: function() deleteTag(t) }
+			]);
+		}
+
 		render = function():Void {
 			Dom.clear(content);
 			var visible = allTags;
@@ -50,7 +103,7 @@ class TagsScreen {
 					chk.appendChild(Icons.node("check"));
 					row.appendChild(chk);
 				}
-				row.addEventListener("click", function(e) toggle(item.id));
+				Dom.onLongPress(row, function(px, py) openTagMenu(px, py, item), function() toggle(item.id));
 				content.appendChild(row);
 			}
 		};
@@ -131,9 +184,7 @@ class TagsScreen {
 								selected = [];
 								render();
 							}
-						},
-						{ label: app.t("common.edit"), onClick: function() Components.notImplemented(app) },
-						{ label: app.t("common.delete"), onClick: function() Components.notImplemented(app) }
+						}
 					]);
 				}
 			}
