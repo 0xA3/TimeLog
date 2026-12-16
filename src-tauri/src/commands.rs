@@ -1,10 +1,12 @@
 use crate::db::Storage;
 use crate::models::*;
+use crate::wifi::{local_ip, WifiServer};
 use std::sync::Mutex;
 use tauri::State;
 
 pub struct AppState {
     pub storage: Mutex<Storage>,
+    pub wifi: Mutex<Option<WifiServer>>,
 }
 
 fn lock_err<T>(_: T) -> String {
@@ -212,6 +214,64 @@ pub fn save_selection(
 ) -> Result<Selection, String> {
     let storage = state.storage.lock().map_err(lock_err)?;
     storage.save_selection(selection)
+}
+
+#[tauri::command]
+pub fn start_wifi_transfer(
+    state: State<'_, AppState>,
+    port: u32,
+    password: Option<String>,
+) -> Result<WifiInfo, String> {
+    if !(1000..=65535).contains(&port) {
+        return Err("WiFi port must be a 4 or 5 digit number (1000-65535)".to_string());
+    }
+    let data_dir = {
+        let storage = state.storage.lock().map_err(lock_err)?;
+        storage.data_dir()
+    };
+    let mut wifi = state.wifi.lock().map_err(lock_err)?;
+    if let Some(existing) = wifi.take() {
+        existing.stop();
+    }
+    let cleaned_password = password.filter(|p| !p.is_empty());
+    let server = WifiServer::start(data_dir, port as u16, cleaned_password)?;
+    let url = format!("http://{}:{}", local_ip(), port);
+    *wifi = Some(server);
+    Ok(WifiInfo {
+        running: true,
+        port: port as u16,
+        url,
+    })
+}
+
+#[tauri::command]
+pub fn stop_wifi_transfer(state: State<'_, AppState>) -> Result<WifiInfo, String> {
+    let mut wifi = state.wifi.lock().map_err(lock_err)?;
+    if let Some(existing) = wifi.take() {
+        existing.stop();
+    }
+    Ok(WifiInfo {
+        running: false,
+        port: 0,
+        url: String::new(),
+    })
+}
+
+#[tauri::command]
+pub fn get_wifi_status(state: State<'_, AppState>) -> Result<WifiInfo, String> {
+    let wifi = state.wifi.lock().map_err(lock_err)?;
+    match wifi.as_ref() {
+        Some(server) => Ok(WifiInfo {
+            running: true,
+            port: server.port(),
+            url: format!("http://{}:{}", local_ip(), server.port()),
+        }),
+        None => Ok(WifiInfo {
+            running: false,
+            port: 0,
+            url: String::new(),
+        }),
+    }
 }
 
 #[tauri::command]

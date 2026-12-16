@@ -1,6 +1,7 @@
 mod commands;
 mod db;
 mod models;
+mod wifi;
 
 use commands::AppState;
 use std::sync::Mutex;
@@ -18,6 +19,7 @@ pub fn run() {
             })?;
             app.manage(AppState {
                 storage: Mutex::new(storage),
+                wifi: Mutex::new(None),
             });
             Ok(())
         })
@@ -50,6 +52,9 @@ pub fn run() {
             commands::clear_active_timer,
             commands::get_selection,
             commands::save_selection,
+            commands::start_wifi_transfer,
+            commands::stop_wifi_transfer,
+            commands::get_wifi_status,
             commands::save_export,
             commands::save_pdf_export,
             commands::list_data_files,

@@ -12,6 +12,7 @@ import tickbit.model.Models.Project;
 import tickbit.model.Models.Selection;
 import tickbit.model.Models.Settings;
 import tickbit.model.Models.Tag;
+import tickbit.model.Models.WifiInfo;
 
 typedef ClientInput = {
 	var id:Null<Int>;
@@ -163,6 +164,18 @@ class Api {
 
 	public static function clearActiveTimer():Promise<Dynamic> {
 		return Bridge.invoke("clear_active_timer");
+	}
+
+	public static function startWifiTransfer(port:Int, password:String):Promise<WifiInfo> {
+		return Bridge.invoke("start_wifi_transfer", { port: port, password: password });
+	}
+
+	public static function stopWifiTransfer():Promise<WifiInfo> {
+		return Bridge.invoke("stop_wifi_transfer");
+	}
+
+	public static function getWifiStatus():Promise<WifiInfo> {
+		return Bridge.invoke("get_wifi_status");
 	}
 
 	public static function saveExport(filename:String, content:String):Promise<String> {

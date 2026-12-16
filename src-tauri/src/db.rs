@@ -42,6 +42,10 @@ impl Storage {
         Ok(storage)
     }
 
+    pub fn data_dir(&self) -> PathBuf {
+        self.data_dir.clone()
+    }
+
     #[cfg(test)]
     pub fn open_in_memory(data_dir: &Path) -> Result<Self, String> {
         let conn = Connection::open_in_memory().map_err(|e| e.to_string())?;

@@ -87,6 +87,14 @@ pub struct Entry {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct WifiInfo {
+    pub running: bool,
+    pub port: u16,
+    pub url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DataFile {
     pub name: String,
     pub kind: String,

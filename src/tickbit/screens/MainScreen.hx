@@ -198,7 +198,8 @@ class MainScreen {
 						{
 							label: app.t("menu.info"),
 							onClick: function() {
-								var body = Dom.div(null, app.t("menu.infoText"));
+								var body = Dom.div(null, app.t("menu.infoText") + "\n\n" + app.t("menu.versionHistory") + ":\n" + app.t("menu.versionHistoryText"));
+								body.style.whiteSpace = "pre-line";
 								Components.showDialog(app, app.t("menu.info"), body, [
 									{ label: app.t("common.ok"), onClick: function() {} }
 								]);

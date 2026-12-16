@@ -84,6 +84,12 @@ typedef EntryDraft = {
 	var isPause:Bool;
 }
 
+typedef WifiInfo = {
+	var running:Bool;
+	var port:Int;
+	var url:String;
+}
+
 typedef DataFile = {
 	var name:String;
 	var kind:String;
