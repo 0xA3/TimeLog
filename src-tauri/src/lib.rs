@@ -1,6 +1,51 @@
+mod commands;
+mod db;
+mod models;
+
+use commands::AppState;
+use std::sync::Mutex;
+use tauri::Manager;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            let data_dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&data_dir)?;
+            let db_path = data_dir.join("timelog.db");
+            let storage = db::Storage::open(&db_path).map_err(|e| {
+                Box::<dyn std::error::Error>::from(e)
+            })?;
+            app.manage(AppState {
+                storage: Mutex::new(storage),
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::list_clients,
+            commands::save_client,
+            commands::delete_client,
+            commands::set_client_archived,
+            commands::list_projects,
+            commands::save_project,
+            commands::delete_project,
+            commands::set_project_archived,
+            commands::list_activities,
+            commands::save_activity,
+            commands::delete_activity,
+            commands::list_tags,
+            commands::save_tag,
+            commands::delete_tag,
+            commands::list_entries,
+            commands::save_entry,
+            commands::delete_entry,
+            commands::delete_entries,
+            commands::get_settings,
+            commands::save_settings,
+            commands::backup_database,
+            commands::restore_database,
+            commands::reset_database
+        ])
         .run(tauri::generate_context!())
         .expect("error while running MPS TimeLog");
 }

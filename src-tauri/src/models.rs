@@ -1,0 +1,270 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Client {
+    pub id: i64,
+    pub name: String,
+    pub archived: bool,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClientInput {
+    pub id: Option<i64>,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Project {
+    pub id: i64,
+    pub client_id: i64,
+    pub name: String,
+    pub hourly_rate_cents: Option<i64>,
+    pub archived: bool,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectInput {
+    pub id: Option<i64>,
+    pub client_id: i64,
+    pub name: String,
+    pub hourly_rate_cents: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Activity {
+    pub id: i64,
+    pub project_id: i64,
+    pub name: String,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActivityInput {
+    pub id: Option<i64>,
+    pub project_id: i64,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Tag {
+    pub id: i64,
+    pub name: String,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TagInput {
+    pub id: Option<i64>,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Entry {
+    pub id: i64,
+    pub client_id: i64,
+    pub client_name: String,
+    pub project_id: i64,
+    pub project_name: String,
+    pub activity_id: i64,
+    pub activity_name: String,
+    pub start_ms: i64,
+    pub end_ms: i64,
+    pub notes: String,
+    pub is_pause: bool,
+    pub hourly_rate_cents: Option<i64>,
+    pub tags: Vec<Tag>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryInput {
+    pub id: Option<i64>,
+    pub project_id: i64,
+    pub activity_id: i64,
+    pub start_ms: i64,
+    pub end_ms: i64,
+    #[serde(default)]
+    pub notes: String,
+    #[serde(default)]
+    pub is_pause: bool,
+    #[serde(default)]
+    pub tag_ids: Vec<i64>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Background {
+    Light,
+    Dark,
+    System,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum ButtonColor {
+    Blue,
+    Red,
+    Gray,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Language {
+    Default,
+    De,
+    En,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum RecordingBehavior {
+    Ask,
+    Enter,
+    Ignore,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum TimeCorrection {
+    Ask,
+    Adapt,
+    Ignore,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum DateFormat {
+    Short,
+    Extended,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum DateSeparator {
+    Dot,
+    Hyphen,
+    Slash,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum DurationFormat {
+    HoursMinutes,
+    DecimalHours,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum TimeFormat {
+    H12,
+    H24,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum DecimalSeparator {
+    Comma,
+    Point,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Weekday {
+    Monday,
+    Tuesday,
+    Wednesday,
+    Thursday,
+    Friday,
+    Saturday,
+    Sunday,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum ExportSort {
+    Ascending,
+    Descending,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum PdfPaperSize {
+    A4,
+    Letter,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum PdfOrientation {
+    Portrait,
+    Landscape,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Settings {
+    pub background: Background,
+    pub button_color: ButtonColor,
+    pub language: Language,
+    pub recording_below_two_minutes: RecordingBehavior,
+    pub time_correction: TimeCorrection,
+    pub show_archive: bool,
+    pub show_tags: bool,
+    pub show_notes: bool,
+    pub mark_overlaps: bool,
+    pub date_format: DateFormat,
+    pub date_separator: DateSeparator,
+    pub duration_format: DurationFormat,
+    pub time_format: TimeFormat,
+    pub decimal_separator: DecimalSeparator,
+    pub first_day_of_week: Weekday,
+    pub export_date_format: String,
+    pub export_sort: ExportSort,
+    pub pdf_combine: bool,
+    pub pdf_paper_size: PdfPaperSize,
+    pub pdf_orientation: PdfOrientation,
+    pub pdf_title: String,
+    pub wifi_port: u16,
+    pub wifi_password: String,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            background: Background::Light,
+            button_color: ButtonColor::Blue,
+            language: Language::Default,
+            recording_below_two_minutes: RecordingBehavior::Ask,
+            time_correction: TimeCorrection::Ask,
+            show_archive: false,
+            show_tags: true,
+            show_notes: true,
+            mark_overlaps: true,
+            date_format: DateFormat::Short,
+            date_separator: DateSeparator::Dot,
+            duration_format: DurationFormat::HoursMinutes,
+            time_format: TimeFormat::H24,
+            decimal_separator: DecimalSeparator::Point,
+            first_day_of_week: Weekday::Monday,
+            export_date_format: "dd.MM.yyyy".to_string(),
+            export_sort: ExportSort::Ascending,
+            pdf_combine: false,
+            pdf_paper_size: PdfPaperSize::A4,
+            pdf_orientation: PdfOrientation::Portrait,
+            pdf_title: String::new(),
+            wifi_port: 8080,
+            wifi_password: String::new(),
+        }
+    }
+}

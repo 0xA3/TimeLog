@@ -1,0 +1,72 @@
+package timelog.model;
+
+typedef Client = {
+	var id:Int;
+	var name:String;
+	var archived:Bool;
+	var createdAt:Float;
+}
+
+typedef Project = {
+	var id:Int;
+	var clientId:Int;
+	var name:String;
+	var hourlyRateCents:Null<Int>;
+	var archived:Bool;
+	var createdAt:Float;
+}
+
+typedef Activity = {
+	var id:Int;
+	var projectId:Int;
+	var name:String;
+	var createdAt:Float;
+}
+
+typedef Tag = {
+	var id:Int;
+	var name:String;
+	var createdAt:Float;
+}
+
+typedef Entry = {
+	var id:Int;
+	var clientId:Int;
+	var clientName:String;
+	var projectId:Int;
+	var projectName:String;
+	var activityId:Int;
+	var activityName:String;
+	var startMs:Float;
+	var endMs:Float;
+	var notes:String;
+	var isPause:Bool;
+	var hourlyRateCents:Null<Int>;
+	var tags:Array<Tag>;
+}
+
+typedef Settings = {
+	var background:String;
+	var buttonColor:String;
+	var language:String;
+	var recordingBelowTwoMinutes:String;
+	var timeCorrection:String;
+	var showArchive:Bool;
+	var showTags:Bool;
+	var showNotes:Bool;
+	var markOverlaps:Bool;
+	var dateFormat:String;
+	var dateSeparator:String;
+	var durationFormat:String;
+	var timeFormat:String;
+	var decimalSeparator:String;
+	var firstDayOfWeek:String;
+	var exportDateFormat:String;
+	var exportSort:String;
+	var pdfCombine:Bool;
+	var pdfPaperSize:String;
+	var pdfOrientation:String;
+	var pdfTitle:String;
+	var wifiPort:Int;
+	var wifiPassword:String;
+}

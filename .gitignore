@@ -1,9 +1,7 @@
 node_modules/
-bin/app.js
-bin/app.js.map
+dist/app.js
+dist/app.js.map
 target
-tests/lor/*.js
-tests/lor/_*.txt
 *.icns
 *.ico
 *.jpeg

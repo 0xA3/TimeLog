@@ -1,0 +1,143 @@
+﻿package timelog.data;
+
+import js.lib.Promise;
+import tauri.Bridge;
+import timelog.model.Models.Activity;
+import timelog.model.Models.Client;
+import timelog.model.Models.Entry;
+import timelog.model.Models.Project;
+import timelog.model.Models.Settings;
+import timelog.model.Models.Tag;
+
+typedef ClientInput = {
+	var id:Null<Int>;
+	var name:String;
+}
+
+typedef ProjectInput = {
+	var id:Null<Int>;
+	var clientId:Int;
+	var name:String;
+	var hourlyRateCents:Null<Int>;
+}
+
+typedef ActivityInput = {
+	var id:Null<Int>;
+	var projectId:Int;
+	var name:String;
+}
+
+typedef TagInput = {
+	var id:Null<Int>;
+	var name:String;
+}
+
+typedef EntryInput = {
+	var id:Null<Int>;
+	var projectId:Int;
+	var activityId:Int;
+	var startMs:Float;
+	var endMs:Float;
+	var notes:String;
+	var isPause:Bool;
+	var tagIds:Array<Int>;
+}
+
+/**
+ * Typed wrappers around the Tauri commands defined in `src-tauri/src/commands.rs`.
+ * All functions require the Tauri runtime (`Bridge.isAvailable()`).
+ */
+class Api {
+
+	public static function listClients(includeArchived:Bool = false):Promise<Array<Client>> {
+		return Bridge.invoke("list_clients", { includeArchived: includeArchived });
+	}
+
+	public static function saveClient(input:ClientInput):Promise<Client> {
+		return Bridge.invoke("save_client", { input: input });
+	}
+
+	public static function deleteClient(id:Int):Promise<Bool> {
+		return Bridge.invoke("delete_client", { id: id });
+	}
+
+	public static function setClientArchived(id:Int, archived:Bool):Promise<Client> {
+		return Bridge.invoke("set_client_archived", { id: id, archived: archived });
+	}
+
+	public static function listProjects(clientId:Int, includeArchived:Bool = false):Promise<Array<Project>> {
+		return Bridge.invoke("list_projects", { clientId: clientId, includeArchived: includeArchived });
+	}
+
+	public static function saveProject(input:ProjectInput):Promise<Project> {
+		return Bridge.invoke("save_project", { input: input });
+	}
+
+	public static function deleteProject(id:Int):Promise<Bool> {
+		return Bridge.invoke("delete_project", { id: id });
+	}
+
+	public static function setProjectArchived(id:Int, archived:Bool):Promise<Project> {
+		return Bridge.invoke("set_project_archived", { id: id, archived: archived });
+	}
+
+	public static function listActivities(projectId:Int):Promise<Array<Activity>> {
+		return Bridge.invoke("list_activities", { projectId: projectId });
+	}
+
+	public static function saveActivity(input:ActivityInput):Promise<Activity> {
+		return Bridge.invoke("save_activity", { input: input });
+	}
+
+	public static function deleteActivity(id:Int):Promise<Bool> {
+		return Bridge.invoke("delete_activity", { id: id });
+	}
+
+	public static function listTags():Promise<Array<Tag>> {
+		return Bridge.invoke("list_tags");
+	}
+
+	public static function saveTag(input:TagInput):Promise<Tag> {
+		return Bridge.invoke("save_tag", { input: input });
+	}
+
+	public static function deleteTag(id:Int):Promise<Bool> {
+		return Bridge.invoke("delete_tag", { id: id });
+	}
+
+	public static function listEntries():Promise<Array<Entry>> {
+		return Bridge.invoke("list_entries");
+	}
+
+	public static function saveEntry(input:EntryInput):Promise<Entry> {
+		return Bridge.invoke("save_entry", { input: input });
+	}
+
+	public static function deleteEntry(id:Int):Promise<Bool> {
+		return Bridge.invoke("delete_entry", { id: id });
+	}
+
+	public static function deleteEntries(ids:Array<Int>):Promise<Int> {
+		return Bridge.invoke("delete_entries", { ids: ids });
+	}
+
+	public static function getSettings():Promise<Settings> {
+		return Bridge.invoke("get_settings");
+	}
+
+	public static function saveSettings(settings:Settings):Promise<Settings> {
+		return Bridge.invoke("save_settings", { settings: settings });
+	}
+
+	public static function backupDatabase(filename:String):Promise<String> {
+		return Bridge.invoke("backup_database", { filename: filename });
+	}
+
+	public static function restoreDatabase(filename:String):Promise<Bool> {
+		return Bridge.invoke("restore_database", { filename: filename });
+	}
+
+	public static function resetDatabase():Promise<Bool> {
+		return Bridge.invoke("reset_database");
+	}
+}

@@ -1,0 +1,168 @@
+use crate::db::Storage;
+use crate::models::*;
+use std::sync::Mutex;
+use tauri::State;
+
+pub struct AppState {
+    pub storage: Mutex<Storage>,
+}
+
+fn lock_err<T>(_: T) -> String {
+    "Database lock poisoned".to_string()
+}
+
+#[tauri::command]
+pub fn list_clients(
+    state: State<'_, AppState>,
+    include_archived: Option<bool>,
+) -> Result<Vec<Client>, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.list_clients(include_archived.unwrap_or(false))
+}
+
+#[tauri::command]
+pub fn save_client(state: State<'_, AppState>, input: ClientInput) -> Result<Client, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.save_client(input)
+}
+
+#[tauri::command]
+pub fn delete_client(state: State<'_, AppState>, id: i64) -> Result<(), String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.delete_client(id)
+}
+
+#[tauri::command]
+pub fn set_client_archived(
+    state: State<'_, AppState>,
+    id: i64,
+    archived: bool,
+) -> Result<Client, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.set_client_archived(id, archived)
+}
+
+#[tauri::command]
+pub fn list_projects(
+    state: State<'_, AppState>,
+    client_id: i64,
+    include_archived: Option<bool>,
+) -> Result<Vec<Project>, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.list_projects(client_id, include_archived.unwrap_or(false))
+}
+
+#[tauri::command]
+pub fn save_project(state: State<'_, AppState>, input: ProjectInput) -> Result<Project, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.save_project(input)
+}
+
+#[tauri::command]
+pub fn delete_project(state: State<'_, AppState>, id: i64) -> Result<(), String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.delete_project(id)
+}
+
+#[tauri::command]
+pub fn set_project_archived(
+    state: State<'_, AppState>,
+    id: i64,
+    archived: bool,
+) -> Result<Project, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.set_project_archived(id, archived)
+}
+
+#[tauri::command]
+pub fn list_activities(
+    state: State<'_, AppState>,
+    project_id: i64,
+) -> Result<Vec<Activity>, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.list_activities(project_id)
+}
+
+#[tauri::command]
+pub fn save_activity(state: State<'_, AppState>, input: ActivityInput) -> Result<Activity, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.save_activity(input)
+}
+
+#[tauri::command]
+pub fn delete_activity(state: State<'_, AppState>, id: i64) -> Result<(), String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.delete_activity(id)
+}
+
+#[tauri::command]
+pub fn list_tags(state: State<'_, AppState>) -> Result<Vec<Tag>, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.list_tags()
+}
+
+#[tauri::command]
+pub fn save_tag(state: State<'_, AppState>, input: TagInput) -> Result<Tag, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.save_tag(input)
+}
+
+#[tauri::command]
+pub fn delete_tag(state: State<'_, AppState>, id: i64) -> Result<(), String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.delete_tag(id)
+}
+
+#[tauri::command]
+pub fn list_entries(state: State<'_, AppState>) -> Result<Vec<Entry>, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.list_entries()
+}
+
+#[tauri::command]
+pub fn save_entry(state: State<'_, AppState>, input: EntryInput) -> Result<Entry, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.save_entry(input)
+}
+
+#[tauri::command]
+pub fn delete_entry(state: State<'_, AppState>, id: i64) -> Result<(), String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.delete_entry(id)
+}
+
+#[tauri::command]
+pub fn delete_entries(state: State<'_, AppState>, ids: Vec<i64>) -> Result<usize, String> {
+    let mut storage = state.storage.lock().map_err(lock_err)?;
+    storage.delete_entries(&ids)
+}
+
+#[tauri::command]
+pub fn get_settings(state: State<'_, AppState>) -> Result<Settings, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.get_settings()
+}
+
+#[tauri::command]
+pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> Result<Settings, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.save_settings(settings)
+}
+
+#[tauri::command]
+pub fn backup_database(state: State<'_, AppState>, filename: String) -> Result<String, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.backup_database(&filename)
+}
+
+#[tauri::command]
+pub fn restore_database(state: State<'_, AppState>, filename: String) -> Result<(), String> {
+    let mut storage = state.storage.lock().map_err(lock_err)?;
+    storage.restore_database(&filename)
+}
+
+#[tauri::command]
+pub fn reset_database(state: State<'_, AppState>) -> Result<(), String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.reset_database()
+}
