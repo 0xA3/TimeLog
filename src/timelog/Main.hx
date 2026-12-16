@@ -1,8 +1,6 @@
-package timelog;
+﻿package timelog;
 
 import js.Browser;
-import tauri.Bridge;
-import timelog.data.Api;
 
 class Main {
 
@@ -11,21 +9,13 @@ class Main {
 	}
 
 	static function onReady(_:js.html.Event):Void {
-		if (!Bridge.isAvailable()) {
-			setStatus("Tauri bridge not available (browser mode).");
-			return;
+		var root = Browser.document.getElementById("app");
+		if (root == null) {
+			root = Browser.document.createElement("div");
+			root.id = "app";
+			Browser.document.body.appendChild(root);
 		}
-		Api.listClients(false).then(function(clients) {
-			setStatus("Tauri bridge available. Clients: " + clients.length);
-		}).catchError(function(err) {
-			setStatus("Tauri bridge available. Database error: " + Std.string(err));
-		});
-	}
-
-	static function setStatus(text:String):Void {
-		var el = Browser.document.getElementById("bridge-status");
-		if (el != null) {
-			el.textContent = text;
-		}
+		var app = new App(cast root);
+		app.start();
 	}
 }

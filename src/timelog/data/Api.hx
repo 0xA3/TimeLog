@@ -2,6 +2,7 @@
 
 import js.lib.Promise;
 import tauri.Bridge;
+import timelog.model.Models.ActiveTimer;
 import timelog.model.Models.Activity;
 import timelog.model.Models.Client;
 import timelog.model.Models.Entry;
@@ -127,6 +128,18 @@ class Api {
 
 	public static function saveSettings(settings:Settings):Promise<Settings> {
 		return Bridge.invoke("save_settings", { settings: settings });
+	}
+
+	public static function getActiveTimer():Promise<Null<ActiveTimer>> {
+		return Bridge.invoke("get_active_timer");
+	}
+
+	public static function saveActiveTimer(timer:ActiveTimer):Promise<ActiveTimer> {
+		return Bridge.invoke("save_active_timer", { timer: timer });
+	}
+
+	public static function clearActiveTimer():Promise<Dynamic> {
+		return Bridge.invoke("clear_active_timer");
 	}
 
 	public static function backupDatabase(filename:String):Promise<String> {

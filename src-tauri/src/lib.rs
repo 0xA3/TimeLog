@@ -42,6 +42,9 @@ pub fn run() {
             commands::delete_entries,
             commands::get_settings,
             commands::save_settings,
+            commands::get_active_timer,
+            commands::save_active_timer,
+            commands::clear_active_timer,
             commands::backup_database,
             commands::restore_database,
             commands::reset_database

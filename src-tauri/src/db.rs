@@ -6,6 +6,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const SCHEMA_VERSION: i64 = 1;
 const SETTINGS_KEY: &str = "settings";
+const ACTIVE_TIMER_KEY: &str = "active_timer";
 
 pub struct Storage {
     conn: Connection,
@@ -801,6 +802,74 @@ impl Storage {
         Ok(settings)
     }
 
+    // ---------- Active timer ----------
+
+    pub fn get_active_timer(&self) -> Result<Option<ActiveTimer>, String> {
+        let raw: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT value FROM settings WHERE key = ?1",
+                params![ACTIVE_TIMER_KEY],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        match raw {
+            Some(json) => serde_json::from_str(&json)
+                .map(Some)
+                .map_err(|e| e.to_string()),
+            None => Ok(None),
+        }
+    }
+
+    pub fn save_active_timer(&self, timer: ActiveTimer) -> Result<ActiveTimer, String> {
+        if timer.start_ms < 0 {
+            return Err("Active timer start time is invalid".to_string());
+        }
+        let project_client: Option<i64> = self
+            .conn
+            .query_row(
+                "SELECT client_id FROM projects WHERE id = ?1",
+                params![timer.project_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        match project_client {
+            None => return Err(format!("Project {} not found", timer.project_id)),
+            Some(cid) if cid != timer.client_id => {
+                return Err(format!(
+                    "Project {} does not belong to client {}",
+                    timer.project_id, timer.client_id
+                ))
+            }
+            Some(_) => {}
+        }
+        self.validate_entry_refs(timer.project_id, timer.activity_id)?;
+        if let Some(paused_id) = timer.paused_activity_id {
+            self.validate_entry_refs(timer.project_id, paused_id)?;
+        }
+        let json = serde_json::to_string(&timer).map_err(|e| e.to_string())?;
+        self.conn
+            .execute(
+                "INSERT INTO settings (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![ACTIVE_TIMER_KEY, json],
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(timer)
+    }
+
+    pub fn clear_active_timer(&self) -> Result<(), String> {
+        self.conn
+            .execute(
+                "DELETE FROM settings WHERE key = ?1",
+                params![ACTIVE_TIMER_KEY],
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
     // ---------- Backup / restore / reset ----------
 
     fn resolve_data_file(&self, subdir: &str, filename: &str) -> Result<PathBuf, String> {
@@ -1124,6 +1193,46 @@ mod tests {
         let mut invalid = changed;
         invalid.wifi_port = 80;
         assert!(storage.save_settings(invalid).is_err());
+        fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn active_timer_roundtrip() {
+        let dir = temp_dir("timer");
+        let storage = Storage::open_in_memory(&dir).unwrap();
+        let (client, project, activity) = seed_project(&storage);
+        assert!(storage.get_active_timer().unwrap().is_none());
+
+        let tag = storage
+            .save_tag(TagInput {
+                id: None,
+                name: "focus".to_string(),
+            })
+            .unwrap();
+        let timer = ActiveTimer {
+            client_id: client.id,
+            project_id: project.id,
+            activity_id: activity.id,
+            start_ms: 1_700_000_000_000,
+            tag_ids: vec![tag.id],
+            notes: "working".to_string(),
+            is_pause: false,
+            paused_activity_id: None,
+            paused_tag_ids: vec![],
+            paused_notes: String::new(),
+        };
+        storage.save_active_timer(timer.clone()).unwrap();
+        assert_eq!(storage.get_active_timer().unwrap(), Some(timer.clone()));
+
+        assert!(storage
+            .save_active_timer(ActiveTimer {
+                client_id: client.id + 99,
+                ..timer.clone()
+            })
+            .is_err());
+
+        storage.clear_active_timer().unwrap();
+        assert!(storage.get_active_timer().unwrap().is_none());
         fs::remove_dir_all(dir).ok();
     }
 

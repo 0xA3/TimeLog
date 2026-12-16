@@ -86,6 +86,27 @@ pub struct Entry {
     pub tags: Vec<Tag>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ActiveTimer {
+    pub client_id: i64,
+    pub project_id: i64,
+    pub activity_id: i64,
+    pub start_ms: i64,
+    #[serde(default)]
+    pub tag_ids: Vec<i64>,
+    #[serde(default)]
+    pub notes: String,
+    #[serde(default)]
+    pub is_pause: bool,
+    #[serde(default)]
+    pub paused_activity_id: Option<i64>,
+    #[serde(default)]
+    pub paused_tag_ids: Vec<i64>,
+    #[serde(default)]
+    pub paused_notes: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EntryInput {

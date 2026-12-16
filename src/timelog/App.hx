@@ -1,0 +1,316 @@
+﻿package timelog;
+
+import js.Browser;
+import js.html.Element;
+import tauri.Bridge;
+import timelog.data.Api;
+import timelog.data.DefaultSettings;
+import timelog.i18n.I18n;
+import timelog.model.Models.ActiveTimer;
+import timelog.model.Models.Activity;
+import timelog.model.Models.Client;
+import timelog.model.Models.Entry;
+import timelog.model.Models.Project;
+import timelog.model.Models.Settings;
+import timelog.ui.Components;
+import timelog.ui.Dom;
+import timelog.ui.ScreenView;
+import timelog.ui.Theme;
+import timelog.screens.MainScreen;
+import timelog.screens.LogScreen;
+import timelog.screens.EntryScreen;
+import timelog.screens.ListsScreen;
+import timelog.screens.TagsScreen;
+import timelog.screens.FilterScreen;
+import timelog.screens.StatisticsScreen;
+import timelog.screens.ExportScreen;
+import timelog.screens.FilemanagerScreen;
+import timelog.screens.WifiScreen;
+import timelog.screens.SettingsScreen;
+import timelog.screens.HelpScreen;
+
+class App {
+
+	public var root:Element;
+	public var router:Router;
+	public var settings:Settings;
+
+	public var selectedClient:Null<Client> = null;
+	public var selectedProject:Null<Project> = null;
+	public var selectedActivity:Null<Activity> = null;
+	public var activeTimer:Null<ActiveTimer> = null;
+	public var lastEntry:Null<Entry> = null;
+
+	public var tagsCallback:Null<Array<Int>->Void> = null;
+	public var tagsInitial:Array<Int> = [];
+
+	public var timerInterval:Null<Int> = null;
+
+	var toastEl:Null<Element> = null;
+	var toastTimer:Null<Int> = null;
+
+	public function new(root:Element) {
+		this.root = root;
+		this.router = new Router();
+		this.settings = DefaultSettings.create();
+	}
+
+	public function start():Void {
+		Theme.ensure();
+		I18n.init();
+		applySettings();
+		render();
+		if (Bridge.isAvailable()) {
+			Api.getSettings().then(function(s) {
+				settings = s;
+				applySettings();
+				Api.getActiveTimer().then(function(t) {
+					if (t != null) {
+						activeTimer = t;
+						hydrateSelection(function() render());
+					} else {
+						render();
+					}
+				}).catchError(function(err) {
+					toast(t("common.saveError") + Std.string(err));
+					render();
+				});
+			}).catchError(function(err) {
+				toast(t("common.saveError") + Std.string(err));
+			});
+		}
+	}
+
+	function hydrateSelection(onDone:Void->Void):Void {
+		if (activeTimer == null) {
+			onDone();
+			return;
+		}
+		var timer = activeTimer;
+		Api.listClients(true).then(function(clients) {
+			for (c in clients) {
+				if (c.id == timer.clientId) {
+					selectedClient = c;
+				}
+			}
+			Api.listProjects(timer.clientId, true).then(function(projects) {
+				for (p in projects) {
+					if (p.id == timer.projectId) {
+						selectedProject = p;
+					}
+				}
+				Api.listActivities(timer.projectId).then(function(activities) {
+					var targetId = timer.isPause && timer.pausedActivityId != null ? timer.pausedActivityId : timer.activityId;
+					for (a in activities) {
+						if (a.id == targetId) {
+							selectedActivity = a;
+						}
+					}
+					if (selectedActivity == null) {
+						for (a in activities) {
+							if (a.id == timer.activityId) {
+								selectedActivity = a;
+							}
+						}
+					}
+					onDone();
+				}).catchError(function(err) {
+					onDone();
+				});
+			}).catchError(function(err) {
+				onDone();
+			});
+		}).catchError(function(err) {
+			onDone();
+		});
+	}
+
+	public function t(key:String):String {
+		return I18n.t(key);
+	}
+
+	public function applySettings():Void {
+		Browser.document.body.setAttribute("data-theme", settings.background);
+		Browser.document.body.setAttribute("data-button", settings.buttonColor);
+		I18n.setLanguage(settings.language);
+	}
+
+	public function updateSettings(next:Settings, ?message:String):Void {
+		settings = next;
+		applySettings();
+		render();
+		if (Bridge.isAvailable()) {
+			Api.saveSettings(next).then(function(_) {
+				if (message != null) {
+					toast(message);
+				}
+			}).catchError(function(err) {
+				toast(t("common.saveError") + Std.string(err));
+			});
+		} else if (message != null) {
+			toast(message);
+		}
+	}
+
+	public function saveTimer(?onDone:Void->Void):Void {
+		if (activeTimer == null) {
+			if (onDone != null) {
+				onDone();
+			}
+			return;
+		}
+		if (!Bridge.isAvailable()) {
+			if (onDone != null) {
+				onDone();
+			}
+			return;
+		}
+		var timer = activeTimer;
+		Api.saveActiveTimer(timer).then(function(saved) {
+			if (activeTimer == timer) {
+				activeTimer = saved;
+			}
+			if (onDone != null) {
+				onDone();
+			}
+		}).catchError(function(err) {
+			toast(t("settings.errorPrefix") + Std.string(err));
+			if (onDone != null) {
+				onDone();
+			}
+		});
+	}
+
+	public function clearTimerBackend():Void {
+		if (Bridge.isAvailable()) {
+			Api.clearActiveTimer().catchError(function(err) {
+				toast(t("settings.errorPrefix") + Std.string(err));
+			});
+		}
+	}
+
+	public function openTags(callback:Array<Int>->Void, initial:Array<Int>):Void {
+		tagsCallback = callback;
+		tagsInitial = initial != null ? initial.copy() : [];
+		navigate("tags", { mode: "select" });
+	}
+
+	public function onTagsSelected(ids:Array<Int>):Void {
+		var cb = tagsCallback;
+		tagsCallback = null;
+		if (cb != null) {
+			cb(ids);
+		}
+	}
+
+	public function navigate(name:String, ?params:Dynamic):Void {
+		Components.closeDialogs(this);
+		router.push(name, params);
+		render();
+	}
+
+	public function replace(name:String, ?params:Dynamic):Void {
+		Components.closeDialogs(this);
+		router.replace(name, params);
+		render();
+	}
+
+	public function back():Void {
+		Components.closeDialogs(this);
+		if (router.back()) {
+			render();
+		}
+	}
+
+	function clearToast():Void {
+		if (toastTimer != null) {
+			Browser.window.clearTimeout(toastTimer);
+			toastTimer = null;
+		}
+		if (toastEl != null && toastEl.parentNode != null) {
+			toastEl.parentNode.removeChild(toastEl);
+		}
+		toastEl = null;
+	}
+
+	public function toast(message:String):Void {
+		clearToast();
+		toastEl = Dom.div("toast", message);
+		root.appendChild(toastEl);
+		toastTimer = Browser.window.setTimeout(function() {
+			toastTimer = null;
+			if (toastEl != null && toastEl.parentNode != null) {
+				toastEl.parentNode.removeChild(toastEl);
+			}
+			toastEl = null;
+		}, 3000);
+	}
+
+	function build(route:Route):ScreenView {
+		var params = route.params;
+		switch (route.name) {
+			case "main":
+				return MainScreen.build(this);
+			case "log":
+				return LogScreen.build(this);
+			case "entry":
+				return EntryScreen.build(this, params);
+			case "clients":
+				return ListsScreen.build(this, "clients");
+			case "projects":
+				return ListsScreen.build(this, "projects");
+			case "activities":
+				return ListsScreen.build(this, "activities");
+			case "tags":
+				return TagsScreen.build(this, params);
+			case "filter":
+				return FilterScreen.build(this);
+			case "statistics":
+				return StatisticsScreen.build(this);
+			case "export":
+				return ExportScreen.build(this);
+			case "files":
+				return FilemanagerScreen.build(this);
+			case "wifi":
+				return WifiScreen.build(this);
+			case "settings":
+				return SettingsScreen.build(this);
+			case "help":
+				return HelpScreen.build(this, params);
+			default:
+				return MainScreen.build(this);
+		}
+	}
+
+	public function render():Void {
+		if (timerInterval != null) {
+			Browser.window.clearInterval(timerInterval);
+			timerInterval = null;
+		}
+		var route = router.current();
+		var view = build(route);
+		Dom.clear(root);
+
+		var appbar = Dom.div("appbar");
+		if (view.back) {
+			appbar.appendChild(Dom.iconButton("back", t("common.back"), function() back()));
+		}
+		appbar.appendChild(Dom.div("appbar-title", view.title));
+		for (action in view.actions) {
+			appbar.appendChild(Dom.iconButton(action.icon, action.title, action.onClick));
+		}
+		root.appendChild(appbar);
+
+		var content = Dom.div("content");
+		content.appendChild(view.content);
+		root.appendChild(content);
+
+		if (view.footer != null) {
+			root.appendChild(view.footer);
+		}
+
+		if (toastEl != null) {
+			root.appendChild(toastEl);
+		}
+	}
+}

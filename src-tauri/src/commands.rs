@@ -150,6 +150,27 @@ pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> Result<S
 }
 
 #[tauri::command]
+pub fn get_active_timer(state: State<'_, AppState>) -> Result<Option<ActiveTimer>, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.get_active_timer()
+}
+
+#[tauri::command]
+pub fn save_active_timer(
+    state: State<'_, AppState>,
+    timer: ActiveTimer,
+) -> Result<ActiveTimer, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.save_active_timer(timer)
+}
+
+#[tauri::command]
+pub fn clear_active_timer(state: State<'_, AppState>) -> Result<(), String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.clear_active_timer()
+}
+
+#[tauri::command]
 pub fn backup_database(state: State<'_, AppState>, filename: String) -> Result<String, String> {
     let storage = state.storage.lock().map_err(lock_err)?;
     storage.backup_database(&filename)

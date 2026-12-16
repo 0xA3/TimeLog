@@ -1,4 +1,4 @@
-package timelog.model;
+﻿package timelog.model;
 
 typedef Client = {
 	var id:Int;
@@ -43,6 +43,19 @@ typedef Entry = {
 	var isPause:Bool;
 	var hourlyRateCents:Null<Int>;
 	var tags:Array<Tag>;
+}
+
+typedef ActiveTimer = {
+	var clientId:Int;
+	var projectId:Int;
+	var activityId:Int;
+	var startMs:Float;
+	var tagIds:Array<Int>;
+	var notes:String;
+	var isPause:Bool;
+	var pausedActivityId:Null<Int>;
+	var pausedTagIds:Array<Int>;
+	var pausedNotes:String;
 }
 
 typedef Settings = {

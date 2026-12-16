@@ -7,3 +7,4 @@
 -dce full
 -main timelog.Main
 --js dist/app.js
+-resource docs/help.md@help
