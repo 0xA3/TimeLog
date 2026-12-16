@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "MPS TimeLog",
+  "productName": "Tickbit",
   "version": "0.1.0",
   "identifier": "com.mps.timelog",
   "build": {
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "MPS TimeLog",
+        "title": "Tickbit",
         "width": 420,
         "height": 820,
         "minWidth": 360,

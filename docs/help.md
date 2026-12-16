@@ -1,4 +1,4 @@
-# MPS TimeLog — Help
+# Tickbit — Help
 
 Transcription of `screenshots_documentation/Screenshot_20261216-*.png`.
 
@@ -21,7 +21,7 @@ Transcription of `screenshots_documentation/Screenshot_20261216-*.png`.
 
 ## Short description
 
-MPS TimeLog is a program for quick and easy time recording. The recording can be done during an activity or added or changed manually later.
+Tickbit is a program for quick and easy time recording. The recording can be done during an activity or added or changed manually later.
 
 Each time recording entry is assigned to a client, project and activity, as well as the start and end in the form of date and time. The time is recorded per minute. An hourly rate is optional for each project. It is possible to add tags and notes to each entry.
 

@@ -9,8 +9,8 @@ class I18n {
 	static var systemDefault:String = "en";
 
 	static var en:Map<String, String> = [
-		"app.title" => "MPS TimeLog",
-		"app.titlePro" => "MPS TimeLog Pro",
+		"app.title" => "Tickbit",
+		"app.titlePro" => "Tickbit Pro",
 
 		"common.ok" => "OK",
 		"common.cancel" => "CANCEL",
@@ -28,7 +28,7 @@ class I18n {
 		"common.placeholder" => "This screen is part of the UI shell. Its functions will be implemented in the next steps.",
 		"common.saveError" => "Could not save settings: ",
 
-		"screen.main" => "MPS TimeLog Pro",
+		"screen.main" => "Tickbit Pro",
 		"screen.log" => "Log",
 		"screen.add" => "Add",
 		"screen.edit" => "Edit",
@@ -83,7 +83,7 @@ class I18n {
 		"menu.fileManager" => "File manager",
 		"menu.wifiTransfer" => "WiFi transfer",
 		"menu.info" => "Info",
-		"menu.infoText" => "MPS TimeLog desktop recreation. Version 0.1.0.",
+		"menu.infoText" => "Tickbit desktop recreation. Version 0.1.0.",
 
 		"log.filter" => "Filter",
 		"log.statistics" => "Statistics",
@@ -303,7 +303,7 @@ class I18n {
 		"opt.landscape" => "Landscape",
 
 		"help.index" => "Index",
-		"help.title" => "MPS TimeLog",
+		"help.title" => "Tickbit",
 		"help.preamble" => "Select a topic:"
 	];
 
@@ -324,7 +324,7 @@ class I18n {
 		"common.placeholder" => "Dieser Bildschirm ist Teil der UI-Hülle. Die Funktionen werden in den nächsten Schritten umgesetzt.",
 		"common.saveError" => "Einstellungen konnten nicht gespeichert werden: ",
 
-		"screen.main" => "MPS TimeLog Pro",
+		"screen.main" => "Tickbit Pro",
 		"screen.log" => "Protokoll",
 		"screen.add" => "Hinzufügen",
 		"screen.edit" => "Bearbeiten",
@@ -379,7 +379,7 @@ class I18n {
 		"menu.fileManager" => "Dateiverwaltung",
 		"menu.wifiTransfer" => "WLAN-Übertragung",
 		"menu.info" => "Info",
-		"menu.infoText" => "MPS TimeLog Desktop-Neuimplementierung. Version 0.1.0.",
+		"menu.infoText" => "Tickbit Desktop-Neuimplementierung. Version 0.1.0.",
 
 		"log.filter" => "Filter",
 		"log.statistics" => "Statistik",
@@ -599,7 +599,7 @@ class I18n {
 		"opt.landscape" => "Querformat",
 
 		"help.index" => "Index",
-		"help.title" => "MPS TimeLog",
+		"help.title" => "Tickbit",
 		"help.preamble" => "Thema auswählen:"
 	];
 

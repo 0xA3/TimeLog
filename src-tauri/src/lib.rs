@@ -64,5 +64,5 @@ pub fn run() {
             commands::reset_database
         ])
         .run(tauri::generate_context!())
-        .expect("error while running MPS TimeLog");
+        .expect("error while running Tickbit");
 }
