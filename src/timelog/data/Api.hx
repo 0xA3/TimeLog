@@ -163,6 +163,10 @@ class Api {
 		return Bridge.invoke("clear_active_timer");
 	}
 
+	public static function listBackups():Promise<Array<String>> {
+		return Bridge.invoke("list_backups");
+	}
+
 	public static function backupDatabase(filename:String):Promise<String> {
 		return Bridge.invoke("backup_database", { filename: filename });
 	}

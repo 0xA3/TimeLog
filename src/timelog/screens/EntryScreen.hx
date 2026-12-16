@@ -142,7 +142,6 @@ class EntryScreen {
 							return;
 						}
 						onPicked(parsed);
-						app.render();
 					}
 				}
 			]);
@@ -165,11 +164,40 @@ class EntryScreen {
 							return;
 						}
 						onPicked(parsed);
-						app.render();
 					}
 				}
 			]);
 			input.focus();
+		}
+
+		function applyStartChange(oldStart:Float, newStart:Float):Void {
+			var delta = newStart - oldStart;
+			draft.startMs = newStart;
+			var mode = app.settings.timeCorrection;
+			if (mode == "adapt") {
+				draft.endMs = draft.endMs + delta;
+				app.render();
+			} else if (mode == "ignore") {
+				app.render();
+			} else {
+				app.render();
+				Components.showDialog(app, app.t("settings.timeCorrection"), Dom.div(null, app.t("entry.timeCorrectionMessage")), [
+					{ label: app.t("entry.keepEnd"), onClick: function() app.render() },
+					{
+						label: app.t("entry.adaptEnd"),
+						onClick: function() {
+							if (app.entryDraft != null) {
+								app.entryDraft.endMs = app.entryDraft.endMs + delta;
+							}
+							app.render();
+						}
+					}
+				]);
+			}
+		}
+
+		function changeStartTime(oldStart:Float, newStart:Float):Void {
+			applyStartChange(oldStart, newStart);
 		}
 
 		function addDateTimeRow(labelKey:String, isStart:Bool):Void {
@@ -179,13 +207,13 @@ class EntryScreen {
 			var dateBox = Dom.div("entry-box", Format.date(ms, app.settings));
 			dateBox.addEventListener("click", function(e) {
 				openDateDialog(ms, app.t(labelKey), function(v) {
-					if (isStart) draft.startMs = v; else draft.endMs = v;
+					if (isStart) changeStartTime(ms, v); else { draft.endMs = v; app.render(); }
 				});
 			});
 			var timeBox = Dom.div("entry-box", Format.time(ms, app.settings));
 			timeBox.addEventListener("click", function(e) {
 				openTimeDialog(ms, app.t(labelKey), function(v) {
-					if (isStart) draft.startMs = v; else draft.endMs = v;
+					if (isStart) changeStartTime(ms, v); else { draft.endMs = v; app.render(); }
 				});
 			});
 			grid.appendChild(dateBox);

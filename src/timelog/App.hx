@@ -223,6 +223,49 @@ class App {
 		I18n.setLanguage(settings.language);
 	}
 
+	public function reloadFromDatabase():Void {
+		selectedClient = null;
+		selectedProject = null;
+		selectedActivity = null;
+		activeTimer = null;
+		lastEntry = null;
+		entryDraft = null;
+		clearLogFilter();
+		logSortDescending = false;
+		logRoundMinutes = 0;
+		router.home();
+		if (!Bridge.isAvailable()) {
+			render();
+			return;
+		}
+		Api.getSettings().then(function(s) {
+			settings = s;
+			applySettings();
+			Api.getActiveTimer().then(function(t) {
+				if (t != null) {
+					activeTimer = t;
+					hydrateSelection(function() {
+						saveSelection();
+						render();
+					});
+				} else {
+					Api.getSelection().then(function(sel) {
+						hydrateSavedSelection(sel, function() {
+							saveSelection();
+							render();
+						});
+					}).catchError(function(err) {
+						render();
+					});
+				}
+			}).catchError(function(err) {
+				render();
+			});
+		}).catchError(function(err) {
+			render();
+		});
+	}
+
 	public function updateSettings(next:Settings, ?message:String):Void {
 		settings = next;
 		applySettings();

@@ -215,6 +215,12 @@ pub fn save_selection(
 }
 
 #[tauri::command]
+pub fn list_backups(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.list_backups()
+}
+
+#[tauri::command]
 pub fn backup_database(state: State<'_, AppState>, filename: String) -> Result<String, String> {
     let storage = state.storage.lock().map_err(lock_err)?;
     storage.backup_database(&filename)

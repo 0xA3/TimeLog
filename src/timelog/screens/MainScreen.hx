@@ -238,16 +238,23 @@ class MainScreen {
 		app.render();
 	}
 
-	static function stopTimer(app:App):Void {
-		var timer = app.activeTimer;
-		if (timer == null) {
-			return;
+	static function discardTimer(app:App):Void {
+		app.activeTimer = null;
+		if (Bridge.isAvailable()) {
+			Api.clearActiveTimer().then(function(_) {
+				app.render();
+				app.toast(app.t("main.recordingDiscarded"));
+			}).catchError(function(err) {
+				app.render();
+				app.toast(app.t("main.recordingDiscarded"));
+			});
+		} else {
+			app.render();
+			app.toast(app.t("main.recordingDiscarded"));
 		}
-		if (!Bridge.isAvailable()) {
-			app.toast(app.t("main.noBackend"));
-			return;
-		}
-		var end = Format.nowMs();
+	}
+
+	static function saveStoppedTimer(app:App, timer:ActiveTimer, end:Float):Void {
 		var input:EntryInput = {
 			id: null,
 			projectId: timer.projectId,
@@ -271,6 +278,36 @@ class MainScreen {
 		}).catchError(function(err) {
 			app.toast(app.t("settings.errorPrefix") + Std.string(err));
 		});
+	}
+
+	static function stopTimer(app:App):Void {
+		var timer = app.activeTimer;
+		if (timer == null) {
+			return;
+		}
+		if (!Bridge.isAvailable()) {
+			app.toast(app.t("main.noBackend"));
+			return;
+		}
+		var end = Format.nowMs();
+		var duration = end - timer.startMs;
+		if (!timer.isPause && duration < 2 * 60 * 1000) {
+			var behavior = app.settings.recordingBelowTwoMinutes;
+			if (behavior == "ignore") {
+				discardTimer(app);
+				return;
+			}
+			if (behavior == "ask") {
+				var body = Dom.div(null, app.t("main.shortRecordingMessage"));
+				Components.showDialog(app, app.t("main.shortRecordingTitle"), body, [
+					{ label: app.t("common.cancel"), onClick: function() {} },
+					{ label: app.t("main.discard"), onClick: function() discardTimer(app) },
+					{ label: app.t("common.save"), onClick: function() saveStoppedTimer(app, timer, end) }
+				]);
+				return;
+			}
+		}
+		saveStoppedTimer(app, timer, end);
 	}
 
 	static function ensurePauseActivity(app:App, projectId:Int, cb:Activity->Void):Void {

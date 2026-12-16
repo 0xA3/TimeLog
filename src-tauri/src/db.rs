@@ -1130,6 +1130,25 @@ impl Storage {
         Ok(dir.join(trimmed))
     }
 
+    pub fn list_backups(&self) -> Result<Vec<String>, String> {
+        let dir = self.data_dir.join("backups");
+        if !dir.exists() {
+            return Ok(Vec::new());
+        }
+        let mut names = Vec::new();
+        for entry in fs::read_dir(&dir).map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let path = entry.path();
+            if path.is_file() {
+                if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+                    names.push(name.to_string());
+                }
+            }
+        }
+        names.sort();
+        Ok(names)
+    }
+
     pub fn backup_database(&self, filename: &str) -> Result<String, String> {
         let path = self.resolve_data_file("backups", filename)?;
         if path.exists() {
@@ -1674,6 +1693,10 @@ mod tests {
 
         let backup_path = storage.backup_database("unit-test.db").unwrap();
         assert!(Path::new(&backup_path).exists());
+        assert_eq!(
+            storage.list_backups().unwrap(),
+            vec!["unit-test.db".to_string()]
+        );
         assert!(storage.backup_database("../evil.db").is_err());
 
         storage.reset_database().unwrap();
