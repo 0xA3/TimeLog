@@ -13,7 +13,7 @@ Transcription of `screenshots_documentation/Screenshot_20261216-*.png`.
   - Export
   - Statistics
   - Filemanager
-  - WLAN transfer (will not be implemented)
+  - WLAN transfer
 - Settings
 - Frequently asked questions - FAQ
 
@@ -94,7 +94,7 @@ Opens the settings page where various program settings can be made (see settings
 Opens the file manager where files can be sent, renamed and deleted from the import, export and database backups (see file manager).
 
 ### WiFi transfer
-(will not be implemented)
+
 
 Opens the WiFi transfer page for easy transfer of files to other devices (see WiFi transfer).
 
@@ -401,7 +401,7 @@ Deletes the selected file permanently.
 ---
 
 ## WiFi transfer
-(will not be implemented)
+
 
 On this page WiFi transfer settings can be set. It is used to easily transfer files (exports or backups) to other devices.
 
@@ -514,17 +514,17 @@ Opens a dialog box where the date format for export can be set (short formats).
 Opens a dialog box where the sort for export can be set (ascending or descending).
 
 #### Combine (PDF only)
-(will not be implemented)
+
 
 Defines whether columns with the same content should be grouped together and displayed in the upper part of the PDF file.
 
 #### PDF paper format
-(will not be implemented)
+
 
 Opens a dialog box where the paper size for PDF export can be set (DIN A4 or Letter, portrait or landscape).
 
 #### PDF title
-(will not be implemented)
+
 
 Opens a dialog box where a title for the PDF file can be entered.
 

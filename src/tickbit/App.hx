@@ -84,6 +84,7 @@ class App {
 
 	var toastEl:Null<Element> = null;
 	var toastTimer:Null<Int> = null;
+	var resetScrollNext:Bool = false;
 
 	public function new(root:Element) {
 		this.root = root;
@@ -253,6 +254,7 @@ class App {
 		logSortDescending = false;
 		logRoundMinutes = 0;
 		router.home();
+		resetScrollNext = true;
 		if (!Bridge.isAvailable()) {
 			render();
 			return;
@@ -428,20 +430,30 @@ class App {
 	public function navigate(name:String, ?params:Dynamic):Void {
 		Components.closeDialogs(this);
 		router.push(name, params);
+		resetScrollNext = true;
 		render();
 	}
 
 	public function replace(name:String, ?params:Dynamic):Void {
 		Components.closeDialogs(this);
 		router.replace(name, params);
+		resetScrollNext = true;
 		render();
 	}
 
 	public function back():Void {
 		Components.closeDialogs(this);
 		if (router.back()) {
+			resetScrollNext = true;
 			render();
 		}
+	}
+
+	public function goHome():Void {
+		Components.closeDialogs(this);
+		router.home();
+		resetScrollNext = true;
+		render();
 	}
 
 	function clearToast():Void {
@@ -509,6 +521,14 @@ class App {
 			Browser.window.clearInterval(timerInterval);
 			timerInterval = null;
 		}
+		var scrollTop:Float = 0;
+		if (!resetScrollNext) {
+			var oldContent = root.querySelector(".content");
+			if (oldContent != null) {
+				scrollTop = untyped oldContent.scrollTop;
+			}
+		}
+		resetScrollNext = false;
 		var route = router.current();
 		var view = build(route);
 		Dom.clear(root);
@@ -526,6 +546,7 @@ class App {
 		var content = Dom.div("content");
 		content.appendChild(view.content);
 		root.appendChild(content);
+		untyped content.scrollTop = scrollTop;
 
 		if (view.footer != null) {
 			root.appendChild(view.footer);

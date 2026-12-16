@@ -147,15 +147,13 @@ class LogScreen {
 					pausedNotes: ""
 				};
 				app.saveTimer();
-				app.router.home();
-				app.render();
+				app.goHome();
 			}).catchError(showError);
 		}
 
 		function adoptEntry(e:Entry):Void {
 			app.setSelectionFromEntry(e);
-			app.router.home();
-			app.render();
+			app.goHome();
 		}
 
 		function filterFromEntry(e:Entry):Void {
