@@ -23,6 +23,14 @@ class Bridge {
 		return available;
 	}
 
+	public static function listen(event:String, handler:Dynamic->Void):Void {
+		if (!available) return;
+		var callback:Dynamic = function(e:Dynamic) {
+			handler(e.payload);
+		};
+		js.Syntax.code("window.__TAURI__.event.listen({0}, {1})", event, callback);
+	}
+
 	/**
 	 * Closes the main window (and with it the app). Requires the
 	 * `core:window:allow-close` capability. No-op outside Tauri.

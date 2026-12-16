@@ -12,6 +12,7 @@ import tickbit.model.Models.Project;
 import tickbit.model.Models.Selection;
 import tickbit.model.Models.Settings;
 import tickbit.model.Models.Tag;
+import tickbit.model.Models.TrayState;
 import tickbit.model.Models.WifiInfo;
 
 typedef ClientInput = {
@@ -164,6 +165,14 @@ class Api {
 
 	public static function clearActiveTimer():Promise<Dynamic> {
 		return Bridge.invoke("clear_active_timer");
+	}
+
+	public static function showMainWindow():Promise<Dynamic> {
+		return Bridge.invoke("show_main_window");
+	}
+
+	public static function updateTrayMenu(tray:TrayState):Promise<Dynamic> {
+		return Bridge.invoke("update_tray_menu", { tray: tray });
 	}
 
 	public static function startWifiTransfer(port:Int, password:String):Promise<WifiInfo> {

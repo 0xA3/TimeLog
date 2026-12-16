@@ -85,6 +85,37 @@ pub struct Entry {
     pub tags: Vec<Tag>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TrayActivity {
+    pub id: i64,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TrayState {
+    pub project_id: Option<i64>,
+    pub project_name: Option<String>,
+    pub activities: Vec<TrayActivity>,
+    pub current_activity_id: Option<i64>,
+    pub timer_status: String,
+    pub language: Option<String>,
+}
+
+impl Default for TrayState {
+    fn default() -> Self {
+        Self {
+            project_id: None,
+            project_name: None,
+            activities: Vec::new(),
+            current_activity_id: None,
+            timer_status: "idle".to_string(),
+            language: None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WifiInfo {

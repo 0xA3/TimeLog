@@ -7,6 +7,7 @@ use tauri::State;
 pub struct AppState {
     pub storage: Mutex<Storage>,
     pub wifi: Mutex<Option<WifiServer>>,
+    pub tray_state: Mutex<TrayState>,
 }
 
 fn lock_err<T>(_: T) -> String {
@@ -214,6 +215,25 @@ pub fn save_selection(
 ) -> Result<Selection, String> {
     let storage = state.storage.lock().map_err(lock_err)?;
     storage.save_selection(selection)
+}
+
+#[tauri::command]
+pub fn show_main_window(app: tauri::AppHandle) -> Result<(), String> {
+    crate::tray::show_main_window(&app);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn update_tray_menu(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    tray: TrayState,
+) -> Result<(), String> {
+    {
+        let mut stored = state.tray_state.lock().map_err(lock_err)?;
+        *stored = tray.clone();
+    }
+    crate::tray::update_tray_menu(&app, &tray).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

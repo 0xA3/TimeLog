@@ -213,7 +213,7 @@ class MainScreen {
 		return new ScreenView(app.t("screen.main"), content, actions, false, footer);
 	}
 
-	static function startTimer(app:App):Void {
+	public static function startTimer(app:App):Void {
 		if (app.selectedClient == null || app.selectedProject == null || app.selectedActivity == null) {
 			app.toast(app.t("main.selectAll"));
 			return;
@@ -241,6 +241,7 @@ class MainScreen {
 
 	static function discardTimer(app:App):Void {
 		app.activeTimer = null;
+		app.updateTrayMenu();
 		if (Bridge.isAvailable()) {
 			Api.clearActiveTimer().then(function(_) {
 				app.render();
@@ -269,6 +270,7 @@ class MainScreen {
 		Api.saveEntry(input).then(function(entry) {
 			app.lastEntry = entry;
 			app.activeTimer = null;
+			app.updateTrayMenu();
 			Api.clearActiveTimer().then(function(_) {
 				app.render();
 				app.toast(app.t("main.entrySaved"));
@@ -281,7 +283,7 @@ class MainScreen {
 		});
 	}
 
-	static function stopTimer(app:App):Void {
+	public static function stopTimer(app:App):Void {
 		var timer = app.activeTimer;
 		if (timer == null) {
 			return;
@@ -329,7 +331,7 @@ class MainScreen {
 		});
 	}
 
-	static function pauseTimer(app:App):Void {
+	public static function pauseTimer(app:App):Void {
 		var timer = app.activeTimer;
 		if (timer == null || timer.isPause) {
 			return;
@@ -372,7 +374,7 @@ class MainScreen {
 		});
 	}
 
-	static function continueTimer(app:App):Void {
+	public static function continueTimer(app:App):Void {
 		var timer = app.activeTimer;
 		if (timer == null || !timer.isPause) {
 			return;

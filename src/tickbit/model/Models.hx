@@ -84,6 +84,20 @@ typedef EntryDraft = {
 	var isPause:Bool;
 }
 
+typedef TrayActivity = {
+	var id:Int;
+	var name:String;
+}
+
+typedef TrayState = {
+	var projectId:Null<Int>;
+	var projectName:Null<String>;
+	var activities:Array<TrayActivity>;
+	var currentActivityId:Null<Int>;
+	var timerStatus:String;
+	var language:String;
+}
+
 typedef WifiInfo = {
 	var running:Bool;
 	var port:Int;

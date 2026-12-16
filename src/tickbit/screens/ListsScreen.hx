@@ -178,6 +178,7 @@ class ListsScreen {
 							if (app.selectedProject != null && app.selectedProject.id == updated.id) {
 								app.selectedProject = updated;
 							}
+							app.updateTrayMenu();
 							reload();
 						}).catchError(function(err) {
 							app.toast(app.t("settings.errorPrefix") + Std.string(err));
@@ -398,6 +399,7 @@ class ListsScreen {
 				);
 				content.appendChild(row);
 			}
+			app.updateTrayMenu();
 		}
 
 		reload = function():Void {

@@ -15,6 +15,8 @@ import tickbit.model.Models.LogFilter;
 import tickbit.model.Models.Project;
 import tickbit.model.Models.Selection;
 import tickbit.model.Models.Settings;
+import tickbit.model.Models.TrayActivity;
+import tickbit.model.Models.TrayState;
 import tickbit.ui.Components;
 import tickbit.ui.Dom;
 import tickbit.ui.ScreenView;
@@ -98,6 +100,9 @@ class App {
 		applySettings();
 		render();
 		if (Bridge.isAvailable()) {
+			Bridge.listen("tray-action", function(payload) {
+				handleTrayAction(payload);
+			});
 			Api.getSettings().then(function(s) {
 				settings = s;
 				applySettings();
@@ -231,6 +236,133 @@ class App {
 			activityId: selectedActivity != null ? selectedActivity.id : null
 		};
 		Api.saveSelection(selection).catchError(function(err) {});
+		updateTrayMenu();
+	}
+
+	public function updateTrayMenu():Void {
+		if (!Bridge.isAvailable()) {
+			return;
+		}
+		var projectId:Null<Int> = null;
+		if (activeTimer != null) {
+			projectId = activeTimer.projectId;
+		} else if (selectedProject != null) {
+			projectId = selectedProject.id;
+		}
+		var projectName:Null<String> = null;
+		if (projectId != null && selectedProject != null && selectedProject.id == projectId) {
+			projectName = selectedProject.name;
+		}
+		var status = activeTimer == null ? "idle" : (activeTimer.isPause ? "paused" : "running");
+		var currentActivityId:Null<Int> = null;
+		if (activeTimer != null) {
+			currentActivityId = activeTimer.isPause && activeTimer.pausedActivityId != null ? activeTimer.pausedActivityId : activeTimer.activityId;
+		} else if (selectedActivity != null) {
+			currentActivityId = selectedActivity.id;
+		}
+		var lang = I18n.language();
+
+		function send(activities:Array<TrayActivity>):Void {
+			var trayState:TrayState = {
+				projectId: projectId,
+				projectName: projectName,
+				activities: activities,
+				currentActivityId: currentActivityId,
+				timerStatus: status,
+				language: lang
+			};
+			Api.updateTrayMenu(trayState).catchError(function(err) {});
+		}
+
+		if (projectId == null) {
+			send([]);
+			return;
+		}
+		Api.listActivities(projectId).then(function(acts) {
+			var list:Array<TrayActivity> = [for (a in acts) { id: a.id, name: a.name }];
+			send(list);
+		}).catchError(function(err) {
+			send([]);
+		});
+	}
+
+	public function handleTrayAction(payload:Dynamic):Void {
+		if (payload == null) {
+			return;
+		}
+		var action:String = Reflect.field(payload, "action");
+		if (action == null) {
+			return;
+		}
+		switch (action) {
+			case "start":
+				if (activeTimer == null) {
+					if (selectedClient == null || selectedProject == null || selectedActivity == null) {
+						Api.showMainWindow();
+					}
+					MainScreen.startTimer(this);
+				} else if (activeTimer.isPause) {
+					MainScreen.continueTimer(this);
+				}
+			case "pause":
+				if (activeTimer != null && !activeTimer.isPause) {
+					MainScreen.pauseTimer(this);
+				}
+			case "stop":
+				if (activeTimer != null) {
+					if (!activeTimer.isPause
+						&& Format.nowMs() - activeTimer.startMs < 2 * 60 * 1000
+						&& settings.recordingBelowTwoMinutes == "ask") {
+						Api.showMainWindow();
+					}
+					MainScreen.stopTimer(this);
+				}
+			case "activity":
+				var raw:Dynamic = Reflect.field(payload, "activityId");
+				if (raw != null) {
+					traySelectActivity(Std.int(raw));
+				}
+			default:
+		}
+	}
+
+	function traySelectActivity(activityId:Int):Void {
+		var projectId:Null<Int> = null;
+		if (activeTimer != null) {
+			projectId = activeTimer.projectId;
+		} else if (selectedProject != null) {
+			projectId = selectedProject.id;
+		}
+		if (projectId == null) {
+			return;
+		}
+		if (activeTimer != null && activeTimer.isPause) {
+			toast(t("main.pausedNoActivity"));
+			return;
+		}
+		if (!Bridge.isAvailable()) {
+			return;
+		}
+		Api.listActivities(projectId).then(function(acts) {
+			var found:Null<Activity> = null;
+			for (a in acts) {
+				if (a.id == activityId) {
+					found = a;
+				}
+			}
+			if (found == null) {
+				return;
+			}
+			selectedActivity = found;
+			if (activeTimer != null) {
+				activeTimer.activityId = found.id;
+				saveTimer();
+			}
+			saveSelection();
+			render();
+		}).catchError(function(err) {
+			toast(t("settings.errorPrefix") + Std.string(err));
+		});
 	}
 
 	public function t(key:String):String {
@@ -291,6 +423,7 @@ class App {
 		settings = next;
 		applySettings();
 		render();
+		updateTrayMenu();
 		if (Bridge.isAvailable()) {
 			Api.saveSettings(next).then(function(_) {
 				if (message != null) {
@@ -317,6 +450,7 @@ class App {
 			}
 			return;
 		}
+		updateTrayMenu();
 		var timer = activeTimer;
 		Api.saveActiveTimer(timer).then(function(saved) {
 			if (activeTimer == timer) {
@@ -334,6 +468,7 @@ class App {
 	}
 
 	public function clearTimerBackend():Void {
+		updateTrayMenu();
 		if (Bridge.isAvailable()) {
 			Api.clearActiveTimer().catchError(function(err) {
 				toast(t("settings.errorPrefix") + Std.string(err));

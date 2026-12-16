@@ -1,6 +1,7 @@
-mod commands;
+﻿mod commands;
 mod db;
 mod models;
+mod tray;
 mod wifi;
 
 use commands::AppState;
@@ -17,13 +18,27 @@ pub fn run() {
             let storage = db::Storage::open(&db_path).map_err(|e| {
                 Box::<dyn std::error::Error>::from(e)
             })?;
+            let initial_tray = models::TrayState::default();
             app.manage(AppState {
                 storage: Mutex::new(storage),
                 wifi: Mutex::new(None),
+                tray_state: Mutex::new(initial_tray.clone()),
             });
+            tray::create_tray(app.handle(), &initial_tray)?;
+            if let Some(window) = app.get_webview_window("main") {
+                let w = window.clone();
+                window.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = w.hide();
+                    }
+                });
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::show_main_window,
+            commands::update_tray_menu,
             commands::list_clients,
             commands::save_client,
             commands::delete_client,
