@@ -1,11 +1,11 @@
 ﻿package tickbit.screens;
 
-import timelog.ui.Action;
+import tickbit.ui.Action;
 
-import timelog.App;
-import timelog.ui.Components;
-import timelog.ui.Dom;
-import timelog.ui.ScreenView;
+import tickbit.App;
+import tickbit.ui.Components;
+import tickbit.ui.Dom;
+import tickbit.ui.ScreenView;
 
 class WifiScreen {
 

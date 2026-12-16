@@ -1,6 +1,6 @@
 ﻿package tickbit.help;
 
-import timelog.ui.Dom;
+import tickbit.ui.Dom;
 using StringTools;
 
 typedef HelpSection = {

@@ -1,7 +1,7 @@
 package tickbit.util;
 
-import timelog.model.Models.Entry;
-import timelog.model.Models.LogFilter;
+import tickbit.model.Models.Entry;
+import tickbit.model.Models.LogFilter;
 
 class LogCalc {
 

@@ -405,7 +405,7 @@ Deletes the selected file permanently.
 
 On this page WiFi transfer settings can be set. It is used to easily transfer files (exports or backups) to other devices.
 
-The WiFi transfer must be started for transmission. Then other devices (computers, tablets, smartphones) can access the files of the MPS-TimeLog-app through internet browsers. This is only possible if both devices have access to the same internal network.
+The WiFi transfer must be started for transmission. Then other devices (computers, tablets, smartphones) can access the files of the Tickbit app through internet browsers. This is only possible if both devices have access to the same internal network.
 
 ### Password (optional)
 

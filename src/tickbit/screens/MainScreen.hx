@@ -4,16 +4,16 @@ import js.Browser;
 import js.html.InputElement;
 import js.html.TextAreaElement;
 import tauri.Bridge;
-import timelog.App;
-import timelog.data.Api;
-import timelog.data.Api.EntryInput;
-import timelog.model.Models.Activity;
-import timelog.model.Models.ActiveTimer;
-import timelog.ui.Action;
-import timelog.ui.Components;
-import timelog.ui.Dom;
-import timelog.ui.ScreenView;
-import timelog.util.Format;
+import tickbit.App;
+import tickbit.data.Api;
+import tickbit.data.Api.EntryInput;
+import tickbit.model.Models.Activity;
+import tickbit.model.Models.ActiveTimer;
+import tickbit.ui.Action;
+import tickbit.ui.Components;
+import tickbit.ui.Dom;
+import tickbit.ui.ScreenView;
+import tickbit.util.Format;
 
 class MainScreen {
 

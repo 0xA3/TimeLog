@@ -1,14 +1,14 @@
 ﻿package tickbit.screens;
 
 import tauri.Bridge;
-import timelog.App;
-import timelog.data.Api;
-import timelog.model.Models.DataFile;
-import timelog.ui.Action;
-import timelog.ui.Components;
-import timelog.ui.Dom;
-import timelog.ui.Icons;
-import timelog.ui.ScreenView;
+import tickbit.App;
+import tickbit.data.Api;
+import tickbit.model.Models.DataFile;
+import tickbit.ui.Action;
+import tickbit.ui.Components;
+import tickbit.ui.Dom;
+import tickbit.ui.Icons;
+import tickbit.ui.ScreenView;
 using StringTools;
 
 class FilemanagerScreen {
@@ -76,7 +76,7 @@ class FilemanagerScreen {
 		}
 
 		function openRowMenu(px:Float, py:Float, file:DataFile):Void {
-			var items:Array<timelog.ui.Components.MenuEntry> = [];
+			var items:Array<tickbit.ui.Components.MenuEntry> = [];
 			var lower = file.name.toLowerCase();
 			var canShow = file.kind == "export" && (lower.endsWith(".csv") || lower.endsWith(".html") || lower.endsWith(".htm"));
 			if (canShow) {

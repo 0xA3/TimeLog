@@ -1,13 +1,13 @@
 package tickbit.util;
 
-import timelog.App;
-import timelog.data.Api;
-import timelog.model.Models.Activity;
-import timelog.model.Models.Client;
-import timelog.model.Models.Entry;
-import timelog.model.Models.Project;
-import timelog.model.Models.Settings;
-import timelog.model.Models.Tag;
+import tickbit.App;
+import tickbit.data.Api;
+import tickbit.model.Models.Activity;
+import tickbit.model.Models.Client;
+import tickbit.model.Models.Entry;
+import tickbit.model.Models.Project;
+import tickbit.model.Models.Settings;
+import tickbit.model.Models.Tag;
 using StringTools;
 
 typedef ImportCtx = {

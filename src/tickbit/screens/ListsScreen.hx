@@ -2,17 +2,17 @@
 
 import js.html.InputElement;
 import tauri.Bridge;
-import timelog.App;
-import timelog.data.Api;
-import timelog.model.Models.Activity;
-import timelog.model.Models.Client;
-import timelog.model.Models.Project;
-import timelog.ui.Action;
-import timelog.ui.Components;
-import timelog.ui.Dom;
-import timelog.ui.Icons;
-import timelog.ui.ScreenView;
-import timelog.util.Format;
+import tickbit.App;
+import tickbit.data.Api;
+import tickbit.model.Models.Activity;
+import tickbit.model.Models.Client;
+import tickbit.model.Models.Project;
+import tickbit.ui.Action;
+import tickbit.ui.Components;
+import tickbit.ui.Dom;
+import tickbit.ui.Icons;
+import tickbit.ui.ScreenView;
+import tickbit.util.Format;
 using StringTools;
 
 class ListsScreen {
@@ -103,7 +103,7 @@ class ListsScreen {
 		}
 
 		function openRowMenu(x:Float, y:Float, onEdit:Void->Void, onDelete:Void->Void, ?onArchive:Void->Void, ?archiveLabel:String):Void {
-			var items:Array<timelog.ui.Components.MenuEntry> = [
+			var items:Array<tickbit.ui.Components.MenuEntry> = [
 				{ label: app.t("common.edit"), onClick: onEdit },
 				{ label: app.t("common.delete"), onClick: onDelete }
 			];

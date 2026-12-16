@@ -12,7 +12,7 @@ pub fn run() {
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
-            let db_path = data_dir.join("timelog.db");
+            let db_path = data_dir.join("tickbit.db");
             let storage = db::Storage::open(&db_path).map_err(|e| {
                 Box::<dyn std::error::Error>::from(e)
             })?;

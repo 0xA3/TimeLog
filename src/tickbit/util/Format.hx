@@ -1,6 +1,6 @@
 package tickbit.util;
 
-import timelog.model.Models.Settings;
+import tickbit.model.Models.Settings;
 using StringTools;
 
 class Format {

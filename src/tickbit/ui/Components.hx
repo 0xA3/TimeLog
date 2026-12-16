@@ -3,7 +3,7 @@
 import js.html.Element;
 
 import js.Browser;
-import timelog.App;
+import tickbit.App;
 
 typedef DialogButton = {
 	label:String,

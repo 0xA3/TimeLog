@@ -2,15 +2,15 @@
 
 import js.html.Element;
 import tauri.Bridge;
-import timelog.App;
-import timelog.data.Api;
-import timelog.model.Models.Entry;
-import timelog.ui.Action;
-import timelog.ui.Components;
-import timelog.ui.Dom;
-import timelog.ui.ScreenView;
-import timelog.util.Format;
-import timelog.util.LogCalc;
+import tickbit.App;
+import tickbit.data.Api;
+import tickbit.model.Models.Entry;
+import tickbit.ui.Action;
+import tickbit.ui.Components;
+import tickbit.ui.Dom;
+import tickbit.ui.ScreenView;
+import tickbit.util.Format;
+import tickbit.util.LogCalc;
 
 class StatisticsScreen {
 

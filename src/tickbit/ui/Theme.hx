@@ -12,7 +12,7 @@ class Theme {
 		}
 		injected = true;
 		var style = Browser.document.createElement("style");
-		style.id = "timelog-theme";
+		style.id = "tickbit-theme";
 		style.textContent = CSS;
 		Browser.document.head.appendChild(style);
 	}

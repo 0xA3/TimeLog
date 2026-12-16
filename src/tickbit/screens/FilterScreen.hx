@@ -2,16 +2,16 @@
 
 import js.html.InputElement;
 import tauri.Bridge;
-import timelog.App;
-import timelog.data.Api;
-import timelog.ui.Action;
-import timelog.ui.Components;
-import timelog.ui.Components.PickItem;
-import timelog.ui.Dom;
-import timelog.ui.Icons;
-import timelog.ui.ScreenView;
-import timelog.util.Format;
-import timelog.util.LogCalc;
+import tickbit.App;
+import tickbit.data.Api;
+import tickbit.ui.Action;
+import tickbit.ui.Components;
+import tickbit.ui.Components.PickItem;
+import tickbit.ui.Dom;
+import tickbit.ui.Icons;
+import tickbit.ui.ScreenView;
+import tickbit.util.Format;
+import tickbit.util.LogCalc;
 using StringTools;
 
 class FilterScreen {

@@ -1,6 +1,6 @@
 ﻿package tickbit.data;
 
-import timelog.model.Models.Settings;
+import tickbit.model.Models.Settings;
 
 class DefaultSettings {
 

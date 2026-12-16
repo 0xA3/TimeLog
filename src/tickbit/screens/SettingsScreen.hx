@@ -1,16 +1,16 @@
 ﻿package tickbit.screens;
 
-import timelog.ui.Action;
+import tickbit.ui.Action;
 
 import js.Browser;
-import timelog.App;
-import timelog.model.Models.Settings;
+import tickbit.App;
+import tickbit.model.Models.Settings;
 import tauri.Bridge;
-import timelog.data.Api;
-import timelog.ui.Components;
-import timelog.ui.Components.ChoiceOption;
-import timelog.ui.Dom;
-import timelog.ui.ScreenView;
+import tickbit.data.Api;
+import tickbit.ui.Components;
+import tickbit.ui.Components.ChoiceOption;
+import tickbit.ui.Dom;
+import tickbit.ui.ScreenView;
 
 class SettingsScreen {
 

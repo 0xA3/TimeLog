@@ -2,12 +2,12 @@
 
 import js.html.Element;
 
-import timelog.App;
-import timelog.help.HelpContent;
-import timelog.help.HelpContent.HelpSection;
-import timelog.ui.Dom;
-import timelog.ui.Icons;
-import timelog.ui.ScreenView;
+import tickbit.App;
+import tickbit.help.HelpContent;
+import tickbit.help.HelpContent.HelpSection;
+import tickbit.ui.Dom;
+import tickbit.ui.Icons;
+import tickbit.ui.ScreenView;
 
 class HelpScreen {
 

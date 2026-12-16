@@ -1,7 +1,7 @@
 ﻿package tickbit.ui;
 
 import js.html.Element;
-import timelog.ui.Action;
+import tickbit.ui.Action;
 
 
 class ScreenView {

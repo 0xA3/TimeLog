@@ -5,6 +5,6 @@
 # -D dump=pretty
 -debug
 -dce full
--main timelog.Main
+-main tickbit.Main
 --js dist/app.js
 -resource docs/help.md@help

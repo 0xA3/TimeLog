@@ -1,14 +1,14 @@
 ﻿package tickbit.screens;
 
 import tauri.Bridge;
-import timelog.App;
-import timelog.data.Api;
-import timelog.model.Models.Tag;
-import timelog.ui.Action;
-import timelog.ui.Components;
-import timelog.ui.Dom;
-import timelog.ui.Icons;
-import timelog.ui.ScreenView;
+import tickbit.App;
+import tickbit.data.Api;
+import tickbit.model.Models.Tag;
+import tickbit.ui.Action;
+import tickbit.ui.Components;
+import tickbit.ui.Dom;
+import tickbit.ui.Icons;
+import tickbit.ui.ScreenView;
 using StringTools;
 
 class TagsScreen {
