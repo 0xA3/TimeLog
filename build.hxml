@@ -1,0 +1,9 @@
+-lib xa3.format
+-cp src
+-D analyzer-optimize
+-D js-es=6
+# -D dump=pretty
+-debug
+-dce full
+-main timelog.Main
+--js bin/app.js
