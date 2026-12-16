@@ -1108,6 +1108,113 @@ impl Storage {
         Ok(selection)
     }
 
+    // ---------- Export files / file manager ----------
+
+    fn data_subdir(kind: &str) -> Result<&'static str, String> {
+        match kind {
+            "export" => Ok("exports"),
+            "backup" => Ok("backups"),
+            _ => Err(format!("Unknown file kind: {kind}")),
+        }
+    }
+
+    pub fn save_export(&self, filename: &str, content: &str) -> Result<String, String> {
+        let path = self.resolve_data_file("exports", filename)?;
+        fs::write(&path, content.as_bytes()).map_err(|e| e.to_string())?;
+        Ok(path.to_string_lossy().to_string())
+    }
+
+    pub fn save_pdf_export(&self, request: PdfExportRequest) -> Result<String, String> {
+        let path = self.resolve_data_file("exports", &request.filename)?;
+        let bytes = build_pdf(
+            &request.title,
+            &request.headers,
+            &request.rows,
+            &request.paper_size,
+            &request.orientation,
+            &request.combine_lines,
+        );
+        fs::write(&path, bytes).map_err(|e| e.to_string())?;
+        Ok(path.to_string_lossy().to_string())
+    }
+
+    pub fn list_data_files(&self) -> Result<Vec<DataFile>, String> {
+        let mut files = Vec::new();
+        for (kind, subdir) in [("export", "exports"), ("backup", "backups")] {
+            let dir = self.data_dir.join(subdir);
+            if !dir.exists() {
+                continue;
+            }
+            for entry in fs::read_dir(&dir).map_err(|e| e.to_string())? {
+                let entry = entry.map_err(|e| e.to_string())?;
+                let path = entry.path();
+                if !path.is_file() {
+                    continue;
+                }
+                let metadata = entry.metadata().map_err(|e| e.to_string())?;
+                let modified_ms = metadata
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                    .map(|d| d.as_millis() as i64)
+                    .unwrap_or(0);
+                let name = path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or_default()
+                    .to_string();
+                files.push(DataFile {
+                    name,
+                    kind: kind.to_string(),
+                    size: metadata.len(),
+                    modified_ms,
+                    path: path.to_string_lossy().to_string(),
+                });
+            }
+        }
+        files.sort_by(|a, b| b.modified_ms.cmp(&a.modified_ms).then(a.name.cmp(&b.name)));
+        Ok(files)
+    }
+
+    fn resolve_existing_data_file(&self, kind: &str, name: &str) -> Result<PathBuf, String> {
+        let subdir = Self::data_subdir(kind)?;
+        let path = self.resolve_data_file(subdir, name)?;
+        if !path.exists() {
+            return Err(format!("File {name} not found"));
+        }
+        Ok(path)
+    }
+
+    pub fn read_data_file(&self, kind: &str, name: &str) -> Result<String, String> {
+        let path = self.resolve_existing_data_file(kind, name)?;
+        fs::read_to_string(&path).map_err(|e| e.to_string())
+    }
+
+    pub fn rename_data_file(&self, kind: &str, old_name: &str, new_name: &str) -> Result<(), String> {
+        let old_path = self.resolve_existing_data_file(kind, old_name)?;
+        let subdir = Self::data_subdir(kind)?;
+        let new_path = self.resolve_data_file(subdir, new_name)?;
+        if new_path.exists() {
+            return Err(format!("File {new_name} already exists"));
+        }
+        fs::rename(&old_path, &new_path).map_err(|e| e.to_string())
+    }
+
+    pub fn delete_data_file(&self, kind: &str, name: &str) -> Result<(), String> {
+        let path = self.resolve_existing_data_file(kind, name)?;
+        fs::remove_file(&path).map_err(|e| e.to_string())
+    }
+
+    pub fn open_data_file(&self, kind: &str, name: &str) -> Result<(), String> {
+        let path = self.resolve_existing_data_file(kind, name)?;
+        open_with_default_app(&path)
+    }
+
+    pub fn show_data_file_in_folder(&self, kind: &str, name: &str) -> Result<(), String> {
+        let path = self.resolve_existing_data_file(kind, name)?;
+        show_in_folder(&path)
+    }
+
     // ---------- Backup / restore / reset ----------
 
     fn resolve_data_file(&self, subdir: &str, filename: &str) -> Result<PathBuf, String> {
@@ -1199,6 +1306,279 @@ impl Storage {
             )
             .map_err(|e| e.to_string())
     }
+}
+
+fn truncate_chars(s: &str, max: usize) -> String {
+    if s.chars().count() <= max {
+        return s.to_string();
+    }
+    if max <= 2 {
+        return s.chars().take(max).collect();
+    }
+    let mut out: String = s.chars().take(max - 2).collect();
+    out.push_str("..");
+    out
+}
+
+fn pdf_escape(s: &str) -> Vec<u8> {
+    let mut out = Vec::new();
+    for ch in s.chars() {
+        let code = ch as u32;
+        let c: u8 = if code <= 255 { code as u8 } else { b'?' };
+        match c {
+            b'(' => out.extend_from_slice(b"\\("),
+            b')' => out.extend_from_slice(b"\\)"),
+            b'\\' => out.extend_from_slice(b"\\\\"),
+            _ => {
+                if c < 32 || (127..160).contains(&c) {
+                    out.push(b' ');
+                } else {
+                    out.push(c);
+                }
+            }
+        }
+    }
+    out
+}
+
+fn pdf_text(stream: &mut Vec<u8>, x: f64, y: f64, size: f64, bold: bool, text: &str) {
+    let font = if bold { "F2" } else { "F1" };
+    stream.extend_from_slice(
+        format!("BT /{} {:.2} Tf {:.2} {:.2} Td (", font, size, x, y).as_bytes(),
+    );
+    stream.extend_from_slice(&pdf_escape(text));
+    stream.extend_from_slice(b") Tj ET\n");
+}
+
+fn build_pdf(
+    title: &str,
+    headers: &[String],
+    rows: &[Vec<String>],
+    paper_size: &str,
+    orientation: &str,
+    combine_lines: &[String],
+) -> Vec<u8> {
+    let (mut width, mut height) = if paper_size.eq_ignore_ascii_case("letter") {
+        (612.0, 792.0)
+    } else {
+        (595.0, 842.0)
+    };
+    if orientation.eq_ignore_ascii_case("landscape") {
+        std::mem::swap(&mut width, &mut height);
+    }
+    let margin = 28.0;
+    let usable_w = width - margin * 2.0;
+    let ncols = headers.len().max(1);
+    let font_size = if ncols > 9 {
+        6.0
+    } else if ncols > 6 {
+        7.0
+    } else {
+        8.0
+    };
+    let line_h = font_size + 3.0;
+    let col_w = usable_w / ncols as f64;
+    let max_chars = ((col_w / (font_size * 0.52)).floor() as usize)
+        .max(3)
+        .saturating_sub(1);
+
+    let draw_row = |stream: &mut Vec<u8>,
+                    y: f64,
+                    cells: &[String],
+                    bold: bool| {
+        for (i, cell) in cells.iter().enumerate() {
+            let text = truncate_chars(cell, max_chars);
+            pdf_text(
+                stream,
+                margin + i as f64 * col_w,
+                y,
+                font_size,
+                bold,
+                &text,
+            );
+        }
+    };
+    let draw_header = |stream: &mut Vec<u8>, y: f64| {
+        for (i, head) in headers.iter().enumerate() {
+            let text = truncate_chars(head, max_chars);
+            pdf_text(
+                stream,
+                margin + i as f64 * col_w,
+                y,
+                font_size,
+                true,
+                &text,
+            );
+        }
+        let line_y = y - 3.5;
+        stream.extend_from_slice(
+            format!(
+                "0.5 w {:.2} {:.2} m {:.2} {:.2} l S\n",
+                margin,
+                line_y,
+                margin + usable_w,
+                line_y
+            )
+            .as_bytes(),
+        );
+    };
+
+    let mut pages: Vec<Vec<u8>> = Vec::new();
+    let mut stream: Vec<u8> = Vec::new();
+    let mut y = height - margin - 10.0;
+
+    if !title.trim().is_empty() {
+        pdf_text(&mut stream, margin, y, 13.0, true, title.trim());
+        y -= 20.0;
+    }
+    if !combine_lines.is_empty() {
+        pdf_text(&mut stream, margin, y, 8.5, true, "Combined");
+        y -= 12.0;
+        for line in combine_lines {
+            if y < margin + 20.0 {
+                pages.push(std::mem::take(&mut stream));
+                y = height - margin - 10.0;
+            }
+            pdf_text(&mut stream, margin, y, 7.0, false, line);
+            y -= 10.0;
+        }
+        y -= 6.0;
+    }
+    if !headers.is_empty() {
+        if y < margin + 30.0 {
+            pages.push(std::mem::take(&mut stream));
+            y = height - margin - 10.0;
+        }
+        draw_header(&mut stream, y);
+        y -= line_h + 2.0;
+    }
+    for row in rows {
+        if y < margin + 10.0 {
+            pages.push(std::mem::take(&mut stream));
+            y = height - margin - 10.0;
+            if !headers.is_empty() {
+                draw_header(&mut stream, y);
+                y -= line_h + 2.0;
+            }
+        }
+        draw_row(&mut stream, y, row, false);
+        y -= line_h;
+    }
+    pages.push(stream);
+
+    let num_pages = pages.len();
+    let first_page_obj = 5usize;
+    let total_objects = 4 + num_pages * 2;
+    let mut buf: Vec<u8> = Vec::new();
+    buf.extend_from_slice(b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+    let mut offsets: Vec<usize> = vec![0; total_objects + 1];
+
+    fn write_obj(buf: &mut Vec<u8>, offsets: &mut [usize], num: usize, body: &[u8]) {
+        offsets[num] = buf.len();
+        buf.extend_from_slice(format!("{} 0 obj\n", num).as_bytes());
+        buf.extend_from_slice(body);
+        buf.extend_from_slice(b"\nendobj\n");
+    }
+
+    write_obj(
+        &mut buf,
+        &mut offsets,
+        1,
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+    );
+    let kids: Vec<String> = (0..num_pages)
+        .map(|i| format!("{} 0 R", first_page_obj + i * 2))
+        .collect();
+    write_obj(
+        &mut buf,
+        &mut offsets,
+        2,
+        format!(
+            "<< /Type /Pages /Kids [{}] /Count {} >>",
+            kids.join(" "),
+            num_pages
+        )
+        .as_bytes(),
+    );
+    write_obj(
+        &mut buf,
+        &mut offsets,
+        3,
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    );
+    write_obj(
+        &mut buf,
+        &mut offsets,
+        4,
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+    );
+
+    for (i, page_stream) in pages.iter().enumerate() {
+        let page_obj = first_page_obj + i * 2;
+        let content_obj = page_obj + 1;
+        write_obj(
+            &mut buf,
+            &mut offsets,
+            page_obj,
+            format!(
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {:.2} {:.2}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {} 0 R >>",
+                width, height, content_obj
+            )
+            .as_bytes(),
+        );
+        let mut content = Vec::new();
+        content.extend_from_slice(
+            format!("<< /Length {} >>\nstream\n", page_stream.len()).as_bytes(),
+        );
+        content.extend_from_slice(page_stream);
+        content.extend_from_slice(b"\nendstream");
+        write_obj(&mut buf, &mut offsets, content_obj, &content);
+    }
+
+    let xref_pos = buf.len();
+    buf.extend_from_slice(format!("xref\n0 {}\n", total_objects + 1).as_bytes());
+    buf.extend_from_slice(b"0000000000 65535 f \n");
+    for n in 1..=total_objects {
+        buf.extend_from_slice(format!("{:010} 00000 n \n", offsets[n]).as_bytes());
+    }
+    buf.extend_from_slice(
+        format!(
+            "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{}\n%%EOF\n",
+            total_objects + 1,
+            xref_pos
+        )
+        .as_bytes(),
+    );
+    buf
+}
+
+#[cfg(windows)]
+fn open_with_default_app(path: &Path) -> Result<(), String> {
+    std::process::Command::new("explorer")
+        .arg(path)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(not(windows))]
+fn open_with_default_app(_path: &Path) -> Result<(), String> {
+    Err("Opening files is only supported on Windows".to_string())
+}
+
+#[cfg(windows)]
+fn show_in_folder(path: &Path) -> Result<(), String> {
+    let arg = format!("/select,{}", path.to_string_lossy());
+    std::process::Command::new("explorer")
+        .arg(arg)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(not(windows))]
+fn show_in_folder(_path: &Path) -> Result<(), String> {
+    Err("Showing files in folder is only supported on Windows".to_string())
 }
 
 #[cfg(test)]
@@ -1669,6 +2049,39 @@ mod tests {
         };
         storage.save_selection(selection.clone()).unwrap();
         assert_eq!(storage.get_selection().unwrap(), selection);
+        fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn export_files_pdf_and_file_manager() {
+        let dir = temp_dir("files");
+        let storage = Storage::open_in_memory(&dir).unwrap();
+        storage.save_export("test.csv", "a,b\n1,2\n").unwrap();
+        let request = PdfExportRequest {
+            filename: "out.pdf".to_string(),
+            title: "Time recording".to_string(),
+            headers: vec!["A".to_string(), "B".to_string()],
+            rows: vec![vec!["1".to_string(), "2".to_string()]],
+            paper_size: "a4".to_string(),
+            orientation: "portrait".to_string(),
+            combine_lines: vec!["Combined line".to_string()],
+        };
+        let pdf_path = storage.save_pdf_export(request).unwrap();
+        let bytes = fs::read(&pdf_path).unwrap();
+        assert!(bytes.starts_with(b"%PDF-1.4"));
+        assert!(bytes.windows(6).any(|w| w == b"%%EOF\n"));
+
+        let files = storage.list_data_files().unwrap();
+        assert_eq!(files.len(), 2);
+        assert_eq!(storage.read_data_file("export", "test.csv").unwrap(), "a,b\n1,2\n");
+        storage.rename_data_file("export", "test.csv", "renamed.csv").unwrap();
+        assert!(storage.read_data_file("export", "test.csv").is_err());
+        assert_eq!(
+            storage.read_data_file("export", "renamed.csv").unwrap(),
+            "a,b\n1,2\n"
+        );
+        storage.delete_data_file("export", "renamed.csv").unwrap();
+        assert!(storage.delete_data_file("backup", "out.pdf").is_err());
         fs::remove_dir_all(dir).ok();
     }
 

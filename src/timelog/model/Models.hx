@@ -84,6 +84,24 @@ typedef EntryDraft = {
 	var isPause:Bool;
 }
 
+typedef DataFile = {
+	var name:String;
+	var kind:String;
+	var size:Float;
+	var modifiedMs:Float;
+	var path:String;
+}
+
+typedef PdfExportRequest = {
+	var filename:String;
+	var title:String;
+	var headers:Array<String>;
+	var rows:Array<Array<String>>;
+	var paperSize:String;
+	var orientation:String;
+	var combineLines:Array<String>;
+}
+
 typedef Settings = {
 	var background:String;
 	var buttonColor:String;

@@ -85,6 +85,32 @@ pub struct Entry {
     pub tags: Vec<Tag>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DataFile {
+    pub name: String,
+    pub kind: String,
+    pub size: u64,
+    pub modified_ms: i64,
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PdfExportRequest {
+    pub filename: String,
+    #[serde(default)]
+    pub title: String,
+    pub headers: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+    #[serde(default)]
+    pub paper_size: String,
+    #[serde(default)]
+    pub orientation: String,
+    #[serde(default)]
+    pub combine_lines: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Selection {

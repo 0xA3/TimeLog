@@ -5,7 +5,9 @@ import tauri.Bridge;
 import timelog.model.Models.ActiveTimer;
 import timelog.model.Models.Activity;
 import timelog.model.Models.Client;
+import timelog.model.Models.DataFile;
 import timelog.model.Models.Entry;
+import timelog.model.Models.PdfExportRequest;
 import timelog.model.Models.Project;
 import timelog.model.Models.Selection;
 import timelog.model.Models.Settings;
@@ -161,6 +163,38 @@ class Api {
 
 	public static function clearActiveTimer():Promise<Dynamic> {
 		return Bridge.invoke("clear_active_timer");
+	}
+
+	public static function saveExport(filename:String, content:String):Promise<String> {
+		return Bridge.invoke("save_export", { filename: filename, content: content });
+	}
+
+	public static function savePdfExport(request:PdfExportRequest):Promise<String> {
+		return Bridge.invoke("save_pdf_export", { request: request });
+	}
+
+	public static function listDataFiles():Promise<Array<DataFile>> {
+		return Bridge.invoke("list_data_files");
+	}
+
+	public static function readDataFile(kind:String, name:String):Promise<String> {
+		return Bridge.invoke("read_data_file", { kind: kind, name: name });
+	}
+
+	public static function renameDataFile(kind:String, oldName:String, newName:String):Promise<Dynamic> {
+		return Bridge.invoke("rename_data_file", { kind: kind, oldName: oldName, newName: newName });
+	}
+
+	public static function deleteDataFile(kind:String, name:String):Promise<Dynamic> {
+		return Bridge.invoke("delete_data_file", { kind: kind, name: name });
+	}
+
+	public static function openDataFile(kind:String, name:String):Promise<Dynamic> {
+		return Bridge.invoke("open_data_file", { kind: kind, name: name });
+	}
+
+	public static function showDataFileInFolder(kind:String, name:String):Promise<Dynamic> {
+		return Bridge.invoke("show_data_file_in_folder", { kind: kind, name: name });
 	}
 
 	public static function listBackups():Promise<Array<String>> {

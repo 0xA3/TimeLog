@@ -1,6 +1,8 @@
 ﻿package timelog.screens;
 
+import js.Browser;
 import js.html.Element;
+import js.html.InputElement;
 import tauri.Bridge;
 import timelog.App;
 import timelog.data.Api;
@@ -10,6 +12,7 @@ import timelog.ui.Components;
 import timelog.ui.Dom;
 import timelog.ui.Icons;
 import timelog.ui.ScreenView;
+import timelog.util.CsvImport;
 import timelog.util.Format;
 import timelog.util.LogCalc;
 using StringTools;
@@ -341,6 +344,43 @@ class LogScreen {
 			});
 		}
 
+		function triggerImport():Void {
+			if (!Bridge.isAvailable()) {
+				app.toast(app.t("main.noBackend"));
+				return;
+			}
+			var input = cast(Dom.el("input", ""), InputElement);
+			input.type = "file";
+			input.accept = ".csv,text/csv";
+			input.style.display = "none";
+			Browser.document.body.appendChild(input);
+			input.addEventListener("change", function(e) {
+				var files = input.files;
+				if (files == null || files.length == 0) {
+					if (input.parentNode != null) {
+						input.parentNode.removeChild(input);
+					}
+					return;
+				}
+				var file = files.item(0);
+				var reader = new js.html.FileReader();
+				reader.onload = function(ev) {
+					var text:String = cast reader.result;
+					if (input.parentNode != null) {
+						input.parentNode.removeChild(input);
+					}
+					CsvImport.importCsv(app, text, function(imported, skipped) {
+						app.toast(app.t("log.imported").split("{imported}").join(Std.string(imported)).split("{skipped}").join(Std.string(skipped)));
+						load();
+					}, function(errMsg) {
+						app.toast(app.t("settings.errorPrefix") + errMsg);
+					});
+				};
+				reader.readAsText(file);
+			});
+			input.click();
+		}
+
 		var actions:Array<Action> = [
 			{
 				icon: "add",
@@ -356,7 +396,7 @@ class LogScreen {
 						{ label: app.t("log.statistics"), onClick: function() app.navigate("statistics") },
 						{ label: app.t("log.sort"), onClick: sortDialog },
 						{ label: app.t("log.round"), onClick: roundDialog },
-						{ label: app.t("log.import"), onClick: function() Components.notImplemented(app) },
+						{ label: app.t("log.import"), onClick: triggerImport },
 						{ label: app.t("log.export"), onClick: function() app.navigate("export") },
 						{ label: app.t("log.deleteAll"), onClick: deleteAllDisplayed }
 					]);

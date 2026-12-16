@@ -52,6 +52,25 @@ class App {
 	public var logSortDescending:Bool = false;
 	public var logRoundMinutes:Int = 0;
 	public var statsYear:Int = new js.lib.Date().getFullYear();
+
+	public var exportFilename:String = "export";
+	public var exportFormat:String = "csv";
+	public var exportAction:String = "save";
+	public var exportColumns:Array<String> = [
+		"dateFrom",
+		"timeFrom",
+		"dateTo",
+		"timeTo",
+		"duration",
+		"pause",
+		"hourlyRate",
+		"turnover",
+		"client",
+		"project",
+		"activity",
+		"notes",
+		"keywords"
+	];
 	public var logFilter:LogFilter = {
 		clientIds: [],
 		projectIds: [],

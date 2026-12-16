@@ -215,6 +215,82 @@ pub fn save_selection(
 }
 
 #[tauri::command]
+pub fn save_export(
+    state: State<'_, AppState>,
+    filename: String,
+    content: String,
+) -> Result<String, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.save_export(&filename, &content)
+}
+
+#[tauri::command]
+pub fn save_pdf_export(
+    state: State<'_, AppState>,
+    request: PdfExportRequest,
+) -> Result<String, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.save_pdf_export(request)
+}
+
+#[tauri::command]
+pub fn list_data_files(state: State<'_, AppState>) -> Result<Vec<DataFile>, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.list_data_files()
+}
+
+#[tauri::command]
+pub fn read_data_file(
+    state: State<'_, AppState>,
+    kind: String,
+    name: String,
+) -> Result<String, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.read_data_file(&kind, &name)
+}
+
+#[tauri::command]
+pub fn rename_data_file(
+    state: State<'_, AppState>,
+    kind: String,
+    old_name: String,
+    new_name: String,
+) -> Result<(), String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.rename_data_file(&kind, &old_name, &new_name)
+}
+
+#[tauri::command]
+pub fn delete_data_file(
+    state: State<'_, AppState>,
+    kind: String,
+    name: String,
+) -> Result<(), String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.delete_data_file(&kind, &name)
+}
+
+#[tauri::command]
+pub fn open_data_file(
+    state: State<'_, AppState>,
+    kind: String,
+    name: String,
+) -> Result<(), String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.open_data_file(&kind, &name)
+}
+
+#[tauri::command]
+pub fn show_data_file_in_folder(
+    state: State<'_, AppState>,
+    kind: String,
+    name: String,
+) -> Result<(), String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.show_data_file_in_folder(&kind, &name)
+}
+
+#[tauri::command]
 pub fn list_backups(state: State<'_, AppState>) -> Result<Vec<String>, String> {
     let storage = state.storage.lock().map_err(lock_err)?;
     storage.list_backups()

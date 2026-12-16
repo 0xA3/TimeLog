@@ -731,6 +731,17 @@ class Theme {
 		.entry-box.with-icon { gap: 8px; font-size: 15px; }
 		.entry-box .icon svg { width: 24px; height: 24px; }
 		.picker-list { max-height: 50vh; overflow-y: auto; }
+		.file-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+		.file-row-sub { font-size: 12px; color: var(--text-secondary); }
+		.file-preview {
+			white-space: pre-wrap;
+			overflow-wrap: anywhere;
+			font-family: Consolas, "Courier New", monospace;
+			font-size: 12px;
+			max-height: 55vh;
+			overflow: auto;
+			margin: 0;
+		}
 		.toast {
 			position: fixed;
 			left: 50%;

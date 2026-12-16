@@ -178,6 +178,28 @@ class Format {
 		return (negative ? "-" : "") + groupThousands(whole, thousandSep) + decimalSep + pad2(frac);
 	}
 
+	public static function exportDate(ms:Float, pattern:String):String {
+		var d = new js.lib.Date(ms);
+		var p = pattern != null && pattern != "" ? pattern : "dd.MM.yyyy";
+		var y = Std.string(d.getFullYear());
+		var mo = pad2(d.getMonth() + 1);
+		var day = pad2(d.getDate());
+		return p.split("yyyy").join(y).split("MM").join(mo).split("dd").join(day);
+	}
+
+	public static function time24(ms:Float):String {
+		var d = new js.lib.Date(ms);
+		return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+	}
+
+	public static function moneyPlain(cents:Float, settings:Settings):String {
+		var s:String = js.Syntax.code("{0}.toFixed(2)", cents / 100.0);
+		if (settings.decimalSeparator == "comma") {
+			s = s.split(".").join(",");
+		}
+		return s;
+	}
+
 	public static function rateInput(cents:Null<Int>, settings:Settings):String {
 		if (cents == null) {
 			return "";
