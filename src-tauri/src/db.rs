@@ -7,6 +7,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 const SCHEMA_VERSION: i64 = 2;
 const SETTINGS_KEY: &str = "settings";
 const ACTIVE_TIMER_KEY: &str = "active_timer";
+const SELECTION_KEY: &str = "selection";
 
 pub struct Storage {
     conn: Connection,
@@ -1077,6 +1078,36 @@ impl Storage {
         Ok(())
     }
 
+    // ---------- Last selection ----------
+
+    pub fn get_selection(&self) -> Result<Selection, String> {
+        let raw: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT value FROM settings WHERE key = ?1",
+                params![SELECTION_KEY],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        match raw {
+            Some(json) => serde_json::from_str(&json).map_err(|e| e.to_string()),
+            None => Ok(Selection::default()),
+        }
+    }
+
+    pub fn save_selection(&self, selection: Selection) -> Result<Selection, String> {
+        let json = serde_json::to_string(&selection).map_err(|e| e.to_string())?;
+        self.conn
+            .execute(
+                "INSERT INTO settings (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![SELECTION_KEY, json],
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(selection)
+    }
+
     // ---------- Backup / restore / reset ----------
 
     fn resolve_data_file(&self, subdir: &str, filename: &str) -> Result<PathBuf, String> {
@@ -1142,6 +1173,7 @@ impl Storage {
                  DELETE FROM projects;
                  DELETE FROM clients;
                  DELETE FROM tags;
+                 DELETE FROM settings WHERE key IN ('active_timer', 'selection');
                  DELETE FROM sqlite_sequence
                     WHERE name IN ('clients', 'projects', 'activities', 'entries', 'tags');
                  COMMIT;",
@@ -1603,6 +1635,21 @@ mod tests {
 
         storage.clear_active_timer().unwrap();
         assert!(storage.get_active_timer().unwrap().is_none());
+        fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn selection_roundtrip() {
+        let dir = temp_dir("selection");
+        let storage = Storage::open_in_memory(&dir).unwrap();
+        assert_eq!(storage.get_selection().unwrap(), Selection::default());
+        let selection = Selection {
+            client_id: Some(3),
+            project_id: Some(7),
+            activity_id: None,
+        };
+        storage.save_selection(selection.clone()).unwrap();
+        assert_eq!(storage.get_selection().unwrap(), selection);
         fs::remove_dir_all(dir).ok();
     }
 

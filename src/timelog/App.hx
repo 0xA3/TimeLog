@@ -13,6 +13,7 @@ import timelog.model.Models.Entry;
 import timelog.model.Models.EntryDraft;
 import timelog.model.Models.LogFilter;
 import timelog.model.Models.Project;
+import timelog.model.Models.Selection;
 import timelog.model.Models.Settings;
 import timelog.ui.Components;
 import timelog.ui.Dom;
@@ -82,9 +83,19 @@ class App {
 				Api.getActiveTimer().then(function(t) {
 					if (t != null) {
 						activeTimer = t;
-						hydrateSelection(function() render());
+						hydrateSelection(function() {
+							saveSelection();
+							render();
+						});
 					} else {
-						render();
+						Api.getSelection().then(function(sel) {
+							hydrateSavedSelection(sel, function() {
+								saveSelection();
+								render();
+							});
+						}).catchError(function(err) {
+							render();
+						});
 					}
 				}).catchError(function(err) {
 					toast(t("common.saveError") + Std.string(err));
@@ -138,6 +149,67 @@ class App {
 		}).catchError(function(err) {
 			onDone();
 		});
+	}
+
+	function hydrateSavedSelection(sel:Selection, onDone:Void->Void):Void {
+		selectedClient = null;
+		selectedProject = null;
+		selectedActivity = null;
+		if (sel == null || sel.clientId == null) {
+			onDone();
+			return;
+		}
+		var clientId = sel.clientId;
+		Api.listClients(true).then(function(clients) {
+			for (c in clients) {
+				if (c.id == clientId) {
+					selectedClient = c;
+				}
+			}
+			if (selectedClient == null || sel.projectId == null) {
+				onDone();
+				return;
+			}
+			var projectId = sel.projectId;
+			Api.listProjects(selectedClient.id, true).then(function(projects) {
+				for (p in projects) {
+					if (p.id == projectId) {
+						selectedProject = p;
+					}
+				}
+				if (selectedProject == null || sel.activityId == null) {
+					onDone();
+					return;
+				}
+				var activityId = sel.activityId;
+				Api.listActivities(selectedProject.id).then(function(activities) {
+					for (a in activities) {
+						if (a.id == activityId) {
+							selectedActivity = a;
+						}
+					}
+					onDone();
+				}).catchError(function(err) {
+					onDone();
+				});
+			}).catchError(function(err) {
+				onDone();
+			});
+		}).catchError(function(err) {
+			onDone();
+		});
+	}
+
+	public function saveSelection():Void {
+		if (!Bridge.isAvailable()) {
+			return;
+		}
+		var selection:Selection = {
+			clientId: selectedClient != null ? selectedClient.id : null,
+			projectId: selectedProject != null ? selectedProject.id : null,
+			activityId: selectedActivity != null ? selectedActivity.id : null
+		};
+		Api.saveSelection(selection).catchError(function(err) {});
 	}
 
 	public function t(key:String):String {
@@ -273,6 +345,7 @@ class App {
 			createdAt: 0
 		};
 		selectedActivity = { id: e.activityId, name: e.activityName, createdAt: 0 };
+		saveSelection();
 	}
 
 	public function openTags(callback:Array<Int>->Void, initial:Array<Int>):Void {

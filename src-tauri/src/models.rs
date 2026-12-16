@@ -85,6 +85,14 @@ pub struct Entry {
     pub tags: Vec<Tag>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Selection {
+    pub client_id: Option<i64>,
+    pub project_id: Option<i64>,
+    pub activity_id: Option<i64>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ActiveTimer {

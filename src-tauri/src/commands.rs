@@ -200,6 +200,21 @@ pub fn clear_active_timer(state: State<'_, AppState>) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn get_selection(state: State<'_, AppState>) -> Result<Selection, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.get_selection()
+}
+
+#[tauri::command]
+pub fn save_selection(
+    state: State<'_, AppState>,
+    selection: Selection,
+) -> Result<Selection, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.save_selection(selection)
+}
+
+#[tauri::command]
 pub fn backup_database(state: State<'_, AppState>, filename: String) -> Result<String, String> {
     let storage = state.storage.lock().map_err(lock_err)?;
     storage.backup_database(&filename)

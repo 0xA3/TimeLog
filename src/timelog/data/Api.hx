@@ -7,6 +7,7 @@ import timelog.model.Models.Activity;
 import timelog.model.Models.Client;
 import timelog.model.Models.Entry;
 import timelog.model.Models.Project;
+import timelog.model.Models.Selection;
 import timelog.model.Models.Settings;
 import timelog.model.Models.Tag;
 
@@ -140,6 +141,14 @@ class Api {
 
 	public static function saveSettings(settings:Settings):Promise<Settings> {
 		return Bridge.invoke("save_settings", { settings: settings });
+	}
+
+	public static function getSelection():Promise<Selection> {
+		return Bridge.invoke("get_selection");
+	}
+
+	public static function saveSelection(selection:Selection):Promise<Selection> {
+		return Bridge.invoke("save_selection", { selection: selection });
 	}
 
 	public static function getActiveTimer():Promise<Null<ActiveTimer>> {

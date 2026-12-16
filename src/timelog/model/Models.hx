@@ -44,6 +44,12 @@ typedef Entry = {
 	var tags:Array<Tag>;
 }
 
+typedef Selection = {
+	var clientId:Null<Int>;
+	var projectId:Null<Int>;
+	var activityId:Null<Int>;
+}
+
 typedef ActiveTimer = {
 	var clientId:Int;
 	var projectId:Int;

@@ -48,6 +48,7 @@ class ListsScreen {
 				app.selectedActivity = null;
 			}
 			app.selectedClient = c;
+			app.saveSelection();
 			app.back();
 		}
 
@@ -60,6 +61,7 @@ class ListsScreen {
 				app.selectedActivity = null;
 			}
 			app.selectedProject = p;
+			app.saveSelection();
 			app.back();
 		}
 
@@ -72,10 +74,12 @@ class ListsScreen {
 				app.activeTimer.activityId = a.id;
 				app.selectedActivity = a;
 				app.saveTimer();
+				app.saveSelection();
 				app.back();
 				return;
 			}
 			app.selectedActivity = a;
+			app.saveSelection();
 			app.back();
 		}
 
@@ -269,6 +273,7 @@ class ListsScreen {
 						app.selectedClient = null;
 						app.selectedProject = null;
 						app.selectedActivity = null;
+						app.saveSelection();
 					}
 					app.toast(app.t("lists.deleted"));
 					reload();
@@ -292,6 +297,7 @@ class ListsScreen {
 					if (app.selectedProject != null && app.selectedProject.id == p.id) {
 						app.selectedProject = null;
 						app.selectedActivity = null;
+						app.saveSelection();
 					}
 					app.toast(app.t("lists.deleted"));
 					reload();
@@ -319,6 +325,7 @@ class ListsScreen {
 				Api.deleteActivity(projectId, a.id).then(function(_) {
 					if (app.selectedActivity != null && app.selectedActivity.id == a.id) {
 						app.selectedActivity = null;
+						app.saveSelection();
 					}
 					app.toast(app.t("lists.deleted"));
 					reload();

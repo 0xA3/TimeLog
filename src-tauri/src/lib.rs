@@ -48,6 +48,8 @@ pub fn run() {
             commands::get_active_timer,
             commands::save_active_timer,
             commands::clear_active_timer,
+            commands::get_selection,
+            commands::save_selection,
             commands::backup_database,
             commands::restore_database,
             commands::reset_database
