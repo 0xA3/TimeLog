@@ -10,12 +10,15 @@ import timelog.model.Models.ActiveTimer;
 import timelog.model.Models.Activity;
 import timelog.model.Models.Client;
 import timelog.model.Models.Entry;
+import timelog.model.Models.EntryDraft;
+import timelog.model.Models.LogFilter;
 import timelog.model.Models.Project;
 import timelog.model.Models.Settings;
 import timelog.ui.Components;
 import timelog.ui.Dom;
 import timelog.ui.ScreenView;
 import timelog.ui.Theme;
+import timelog.util.Format;
 import timelog.screens.MainScreen;
 import timelog.screens.LogScreen;
 import timelog.screens.EntryScreen;
@@ -43,6 +46,18 @@ class App {
 
 	public var tagsCallback:Null<Array<Int>->Void> = null;
 	public var tagsInitial:Array<Int> = [];
+
+	public var entryDraft:Null<EntryDraft> = null;
+	public var logSortDescending:Bool = false;
+	public var logRoundMinutes:Int = 0;
+	public var logFilter:LogFilter = {
+		clientIds: [],
+		projectIds: [],
+		activityIds: [],
+		tagIds: [],
+		fromMs: null,
+		toMs: null
+	};
 
 	public var timerInterval:Null<Int> = null;
 
@@ -187,6 +202,77 @@ class App {
 				toast(t("settings.errorPrefix") + Std.string(err));
 			});
 		}
+	}
+
+	public function hasLogFilter():Bool {
+		return logFilter.clientIds.length > 0
+			|| logFilter.projectIds.length > 0
+			|| logFilter.activityIds.length > 0
+			|| logFilter.tagIds.length > 0
+			|| logFilter.fromMs != null
+			|| logFilter.toMs != null;
+	}
+
+	public function clearLogFilter():Void {
+		logFilter = {
+			clientIds: [],
+			projectIds: [],
+			activityIds: [],
+			tagIds: [],
+			fromMs: null,
+			toMs: null
+		};
+	}
+
+	public function startNewEntry(prefill:Bool = true):Void {
+		var now = Format.nowMs();
+		entryDraft = {
+			id: null,
+			client: prefill ? selectedClient : null,
+			project: prefill ? selectedProject : null,
+			activity: prefill ? selectedActivity : null,
+			startMs: now,
+			endMs: now,
+			tagIds: [],
+			notes: "",
+			isPause: false
+		};
+		navigate("entry", { mode: "add" });
+	}
+
+	public function editEntry(e:Entry):Void {
+		entryDraft = {
+			id: e.id,
+			client: { id: e.clientId, name: e.clientName, archived: false, createdAt: 0 },
+			project: {
+				id: e.projectId,
+				clientId: e.clientId,
+				name: e.projectName,
+				hourlyRateCents: e.hourlyRateCents,
+				archived: false,
+				createdAt: 0
+			},
+			activity: { id: e.activityId, name: e.activityName, createdAt: 0 },
+			startMs: e.startMs,
+			endMs: e.endMs,
+			tagIds: [for (t in e.tags) t.id],
+			notes: e.notes,
+			isPause: e.isPause
+		};
+		navigate("entry", { mode: "edit", id: e.id });
+	}
+
+	public function setSelectionFromEntry(e:Entry):Void {
+		selectedClient = { id: e.clientId, name: e.clientName, archived: false, createdAt: 0 };
+		selectedProject = {
+			id: e.projectId,
+			clientId: e.clientId,
+			name: e.projectName,
+			hourlyRateCents: e.hourlyRateCents,
+			archived: false,
+			createdAt: 0
+		};
+		selectedActivity = { id: e.activityId, name: e.activityName, createdAt: 0 };
 	}
 
 	public function openTags(callback:Array<Int>->Void, initial:Array<Int>):Void {

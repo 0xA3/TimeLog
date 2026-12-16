@@ -351,7 +351,12 @@ class Theme {
 			font-size: 16px;
 			cursor: pointer;
 			border-bottom: 1px solid var(--divider);
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
 		}
+		.picker-item.selected { background: var(--selected); }
 		.picker-item:last-child { border-bottom: none; }
 		.picker-item:hover { background: rgba(127,127,127,.1); }
 		.radio-option {
@@ -663,6 +668,61 @@ class Theme {
 			align-items: center;
 			justify-content: center;
 		}
+		.log-day-head { background: var(--panel); color: #ffffff; }
+		.log-day-header {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			padding: 6px 12px;
+			font-weight: 700;
+			font-size: 17px;
+		}
+		.log-day-net {
+			display: flex;
+			justify-content: space-between;
+			padding: 0 12px 5px;
+			font-size: 13px;
+			opacity: .95;
+		}
+		.log-entry {
+			padding: 8px 12px 10px;
+			border-bottom: 1px solid var(--list-divider);
+			background: var(--surface);
+			cursor: pointer;
+		}
+		.log-entry.overlap { border-left: 4px solid #d9534f; }
+		.log-entry.pause .log-entry-activity { font-style: italic; opacity: .8; }
+		.log-entry-top { display: flex; justify-content: space-between; font-size: 17px; gap: 8px; }
+		.log-entry-activity { font-size: 18px; margin-top: 2px; overflow-wrap: anywhere; }
+		.log-entry-bottom {
+			display: flex;
+			justify-content: space-between;
+			font-size: 14px;
+			color: var(--text-secondary);
+			margin-top: 2px;
+			gap: 12px;
+		}
+		.log-entry-extra {
+			font-size: 13px;
+			color: var(--text-secondary);
+			margin-top: 4px;
+			white-space: pre-wrap;
+			overflow-wrap: anywhere;
+		}
+		.log-footer { position: relative; cursor: pointer; }
+		.footer-arrow {
+			position: absolute;
+			right: 10px;
+			top: 50%;
+			transform: translateY(-50%);
+			color: #ffffff;
+			display: inline-flex;
+			opacity: .9;
+		}
+		.footer-arrow svg { width: 22px; height: 22px; }
+		.entry-box.with-icon { gap: 8px; font-size: 15px; }
+		.entry-box .icon svg { width: 24px; height: 24px; }
+		.picker-list { max-height: 50vh; overflow-y: auto; }
 		.toast {
 			position: fixed;
 			left: 50%;

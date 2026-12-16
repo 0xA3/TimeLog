@@ -338,6 +338,31 @@ impl Storage {
         rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
     }
 
+    pub fn list_all_projects(&self, include_archived: bool) -> Result<Vec<Project>, String> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, client_id, name, hourly_rate_cents, archived, created_at
+                 FROM projects
+                 WHERE (?1 != 0 OR archived = 0)
+                 ORDER BY name COLLATE NOCASE, id",
+            )
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map(params![include_archived as i64], |row| {
+                Ok(Project {
+                    id: row.get(0)?,
+                    client_id: row.get(1)?,
+                    name: row.get(2)?,
+                    hourly_rate_cents: row.get(3)?,
+                    archived: map_row_bool(row.get::<_, i64>(4)?),
+                    created_at: row.get(5)?,
+                })
+            })
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    }
+
     fn get_project(&self, id: i64) -> Result<Project, String> {
         self.conn
             .query_row(

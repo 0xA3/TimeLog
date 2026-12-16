@@ -20,6 +20,11 @@ typedef MenuEntry = {
 	onClick:Void->Void
 }
 
+typedef PickItem = {
+	id:Int,
+	label:String
+}
+
 class Components {
 
 	public static function primaryButton(icon:String, label:String, onClick:Void->Void, extraClass:String = ""):Element {
@@ -126,6 +131,26 @@ class Components {
 			wrap.appendChild(row);
 		}
 		showDialog(app, title, wrap, [
+			{ label: app.t("common.cancel"), onClick: function() {} }
+		]);
+	}
+
+	public static function pickList(app:App, title:String, items:Array<PickItem>, selectedId:Null<Int>, onPick:PickItem->Void):Void {
+		var body = Dom.div("");
+		if (items.length == 0) {
+			body.appendChild(Dom.div("empty-list", app.t("common.noEntries")));
+		}
+		for (it in items) {
+			var item = it;
+			var selected = selectedId != null && item.id == selectedId;
+			var row = Dom.div("picker-item" + (selected ? " selected" : ""), item.label);
+			row.addEventListener("click", function(e) {
+				closeDialogs(app);
+				onPick(item);
+			});
+			body.appendChild(row);
+		}
+		showDialog(app, title, body, [
 			{ label: app.t("common.cancel"), onClick: function() {} }
 		]);
 	}

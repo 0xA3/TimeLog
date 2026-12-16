@@ -27,6 +27,7 @@ pub fn run() {
             commands::delete_client,
             commands::set_client_archived,
             commands::list_projects,
+            commands::list_all_projects,
             commands::save_project,
             commands::delete_project,
             commands::set_project_archived,

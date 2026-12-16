@@ -53,6 +53,15 @@ pub fn list_projects(
 }
 
 #[tauri::command]
+pub fn list_all_projects(
+    state: State<'_, AppState>,
+    include_archived: Option<bool>,
+) -> Result<Vec<Project>, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.list_all_projects(include_archived.unwrap_or(false))
+}
+
+#[tauri::command]
 pub fn save_project(state: State<'_, AppState>, input: ProjectInput) -> Result<Project, String> {
     let storage = state.storage.lock().map_err(lock_err)?;
     storage.save_project(input)

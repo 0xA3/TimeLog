@@ -57,6 +57,27 @@ typedef ActiveTimer = {
 	var pausedNotes:String;
 }
 
+typedef LogFilter = {
+	var clientIds:Array<Int>;
+	var projectIds:Array<Int>;
+	var activityIds:Array<Int>;
+	var tagIds:Array<Int>;
+	var fromMs:Null<Float>;
+	var toMs:Null<Float>;
+}
+
+typedef EntryDraft = {
+	var id:Null<Int>;
+	var client:Null<Client>;
+	var project:Null<Project>;
+	var activity:Null<Activity>;
+	var startMs:Float;
+	var endMs:Float;
+	var tagIds:Array<Int>;
+	var notes:String;
+	var isPause:Bool;
+}
+
 typedef Settings = {
 	var background:String;
 	var buttonColor:String;

@@ -70,6 +70,10 @@ class Api {
 		return Bridge.invoke("list_projects", { clientId: clientId, includeArchived: includeArchived });
 	}
 
+	public static function listAllProjects(includeArchived:Bool = false):Promise<Array<Project>> {
+		return Bridge.invoke("list_all_projects", { includeArchived: includeArchived });
+	}
+
 	public static function saveProject(input:ProjectInput):Promise<Project> {
 		return Bridge.invoke("save_project", { input: input });
 	}
