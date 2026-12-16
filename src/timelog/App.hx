@@ -51,6 +51,7 @@ class App {
 	public var entryDraft:Null<EntryDraft> = null;
 	public var logSortDescending:Bool = false;
 	public var logRoundMinutes:Int = 0;
+	public var statsYear:Int = new js.lib.Date().getFullYear();
 	public var logFilter:LogFilter = {
 		clientIds: [],
 		projectIds: [],

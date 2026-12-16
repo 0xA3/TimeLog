@@ -645,6 +645,14 @@ class Theme {
 		.stats-table td.month { text-align: right; font-weight: 500; }
 		.stats-table thead tr { border-bottom: 2px solid var(--list-divider); }
 		.stats-table .totals-row { border-top: 2px solid var(--list-divider); font-weight: 700; }
+		.stats-table.cols-5 td, .stats-table.cols-5 th { padding: 3px 5px; font-size: 13px; }
+		.stats-filter-note {
+			text-align: center;
+			color: var(--link);
+			font-size: 14px;
+			font-weight: 600;
+			margin-bottom: 10px;
+		}
 		.stats-footer {
 			flex: 0 0 auto;
 			background: var(--panel);
