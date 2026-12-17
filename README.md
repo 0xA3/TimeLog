@@ -146,3 +146,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 There is currently no automated frontend test suite.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

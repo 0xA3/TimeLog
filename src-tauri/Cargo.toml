@@ -3,6 +3,7 @@ name = "timelog"
 version = "0.1.0"
 description = "XA3 TimeLog desktop application"
 authors = ["0xA3"]
+license = "MIT"
 edition = "2021"
 rust-version = "1.77.2"
 
