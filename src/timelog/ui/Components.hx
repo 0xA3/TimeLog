@@ -42,8 +42,8 @@ class Components {
 		return b;
 	}
 
-	public static function secondaryButton(label:String, onClick:Void->Void):Element {
-		return Dom.button("secondary-btn", label, onClick);
+	public static function secondaryButton(label:String, onClick:Void->Void, extraClass:String = ""):Element {
+		return Dom.button("secondary-btn" + (extraClass != "" ? " " + extraClass : ""), label, onClick);
 	}
 
 	public static function switchEl(on:Bool, onChange:Bool->Void):Element {

@@ -161,8 +161,15 @@ class Theme {
 			font-family: inherit;
 		}
 		.primary-btn:active { filter: brightness(.95); }
-		.primary-btn.disabled { opacity: .72; }
-		.secondary-btn.disabled { opacity: .6; }
+		.primary-btn.disabled,
+		.secondary-btn.disabled {
+			background: var(--btn2-bg);
+			color: var(--btn2-text);
+			opacity: 1;
+			box-shadow: 0 1px 2px rgba(0,0,0,.15);
+			cursor: default;
+		}
+		.primary-btn.disabled:active { filter: none; }
 		.primary-btn .btn-icon {
 			width: 40px;
 			height: 40px;
@@ -201,6 +208,10 @@ class Theme {
 			font-family: inherit;
 		}
 		.secondary-btn:active { filter: brightness(.95); }
+		.secondary-btn.recording {
+			background: var(--btn-bg);
+			color: var(--btn-text);
+		}
 		.duration-panel {
 			margin-top: 12px;
 			background: var(--panel);
@@ -225,6 +236,16 @@ class Theme {
 			height: 18px;
 			border-radius: 50%;
 			background: #ffffff;
+		}
+		.duration-indicator.recording { background: #e53935; }
+		.duration-rec {
+			position: absolute;
+			left: 34px;
+			top: 50%;
+			transform: translateY(-50%);
+			color: #ffffff;
+			font-size: 16px;
+			font-weight: 400;
 		}
 		.duration-time {
 			font-size: 34px;

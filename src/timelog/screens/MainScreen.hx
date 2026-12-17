@@ -102,7 +102,10 @@ class MainScreen {
 
 		var duration = Dom.div("duration-panel");
 		var top = Dom.div("duration-top");
-		top.appendChild(Dom.div("duration-indicator"));
+		top.appendChild(Dom.div("duration-indicator" + (isRecording ? " recording" : "")));
+		if (isRecording) {
+			top.appendChild(Dom.span("duration-rec", app.t("main.rec")));
+		}
 		top.appendChild(durationEl);
 		duration.appendChild(top);
 		duration.appendChild(Dom.div("duration-divider"));
@@ -123,13 +126,15 @@ class MainScreen {
 
 		var grid = Dom.div("secondary-grid");
 
+		var secondaryClass = isRecording ? "recording" : "";
+
 		grid.appendChild(Components.secondaryButton(app.t("main.startTime"), function() {
 			if (app.activeTimer == null) {
 				app.toast(app.t("main.startFirst"));
 				return;
 			}
 			openStartTimeDialog(app);
-		}));
+		}, secondaryClass));
 
 		grid.appendChild(Components.secondaryButton(app.t("main.tags"), function() {
 			if (app.activeTimer == null) {
@@ -143,7 +148,7 @@ class MainScreen {
 					app.saveTimer();
 				}
 			}, currentTags);
-		}));
+		}, secondaryClass));
 
 		var pauseLabel = isPaused ? app.t("main.continue") : app.t("main.pause");
 		var pauseBtn = Components.secondaryButton(pauseLabel, function() {
@@ -156,7 +161,7 @@ class MainScreen {
 			} else {
 				pauseTimer(app);
 			}
-		});
+		}, secondaryClass);
 		if (!isRecording) {
 			pauseBtn.classList.add("disabled");
 		}
@@ -168,7 +173,7 @@ class MainScreen {
 				return;
 			}
 			openNotesDialog(app);
-		}));
+		}, secondaryClass));
 
 		content.appendChild(grid);
 		content.appendChild(Dom.div("placeholder-note", app.t("main.timerHint")));
