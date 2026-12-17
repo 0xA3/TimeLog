@@ -330,6 +330,61 @@ impl Storage {
             .map_err(|e| e.to_string())
     }
 
+    pub fn validate_selection(&self, selection: &Selection) -> Result<(), String> {
+        if let Some(client_id) = selection.client_id {
+            if !self.client_exists(client_id)? {
+                return Err(format!("Client {client_id} not found"));
+            }
+        }
+        if let Some(project_id) = selection.project_id {
+            let client_id = selection
+                .client_id
+                .ok_or_else(|| "A client must be selected for the project".to_string())?;
+            let project = self.get_project(project_id)?;
+            if project.client_id != client_id {
+                return Err(format!(
+                    "Project {project_id} does not belong to client {client_id}"
+                ));
+            }
+        }
+        if let Some(activity_id) = selection.activity_id {
+            let project_id = selection
+                .project_id
+                .ok_or_else(|| "A project must be selected for the activity".to_string())?;
+            self.validate_entry_refs(project_id, activity_id)?;
+        }
+        Ok(())
+    }
+
+    pub fn validate_tags(&self, tag_ids: &[i64]) -> Result<(), String> {
+        for tag_id in tag_ids {
+            let exists: Option<i64> = self
+                .conn
+                .query_row("SELECT id FROM tags WHERE id = ?1", params![tag_id], |row| row.get(0))
+                .optional()
+                .map_err(|e| e.to_string())?;
+            if exists.is_none() {
+                return Err(format!("Tag {tag_id} not found"));
+            }
+        }
+        Ok(())
+    }
+
+    pub fn rename_activity(&self, id: i64, name: &str) -> Result<Activity, String> {
+        let name = Self::validate_name(name, "Activity")?;
+        let changed = self
+            .conn
+            .execute(
+                "UPDATE activities SET name = ?1 WHERE id = ?2",
+                params![name, id],
+            )
+            .map_err(|e| e.to_string())?;
+        if changed == 0 {
+            return Err(format!("Activity {id} not found"));
+        }
+        self.get_activity(id)
+    }
+
     // ---------- Clients ----------
 
     pub fn list_clients(&self, include_archived: bool) -> Result<Vec<Client>, String> {
@@ -354,7 +409,7 @@ impl Storage {
         rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
     }
 
-    fn get_client(&self, id: i64) -> Result<Client, String> {
+    pub fn get_client(&self, id: i64) -> Result<Client, String> {
         self.conn
             .query_row(
                 "SELECT id, name, archived, created_at FROM clients WHERE id = ?1",
@@ -483,7 +538,7 @@ impl Storage {
         rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
     }
 
-    fn get_project(&self, id: i64) -> Result<Project, String> {
+    pub fn get_project(&self, id: i64) -> Result<Project, String> {
         self.conn
             .query_row(
                 "SELECT id, client_id, name, hourly_rate_cents, archived, created_at
@@ -626,7 +681,7 @@ impl Storage {
         rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
     }
 
-    fn get_activity(&self, id: i64) -> Result<Activity, String> {
+    pub fn get_activity(&self, id: i64) -> Result<Activity, String> {
         self.conn
             .query_row(
                 "SELECT id, name, created_at FROM activities WHERE id = ?1",
@@ -793,7 +848,7 @@ impl Storage {
         rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
     }
 
-    fn get_tag(&self, id: i64) -> Result<Tag, String> {
+    pub fn get_tag(&self, id: i64) -> Result<Tag, String> {
         self.conn
             .query_row(
                 "SELECT id, name, created_at FROM tags WHERE id = ?1",
@@ -955,7 +1010,7 @@ impl Storage {
         Ok(entry)
     }
 
-    fn validate_entry_refs(&self, project_id: i64, activity_id: i64) -> Result<(), String> {
+    pub fn validate_entry_refs(&self, project_id: i64, activity_id: i64) -> Result<(), String> {
         if !self.project_exists(project_id)? {
             return Err(format!("Project {project_id} not found"));
         }
@@ -1117,6 +1172,9 @@ impl Storage {
     pub fn save_settings(&self, settings: Settings) -> Result<Settings, String> {
         if settings.wifi_port < 1000 {
             return Err("WiFi port must be a 4 or 5 digit number".to_string());
+        }
+        if settings.api_port < 1000 {
+            return Err("API port must be a 4 or 5 digit number".to_string());
         }
         let json = serde_json::to_string(&settings).map_err(|e| e.to_string())?;
         self.conn
@@ -1354,6 +1412,11 @@ impl Storage {
         let dir = self.data_dir.join(subdir);
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         Ok(dir.join(trimmed))
+    }
+
+    pub fn read_data_file_bytes(&self, kind: &str, name: &str) -> Result<Vec<u8>, String> {
+        let path = self.resolve_existing_data_file(kind, name)?;
+        fs::read(&path).map_err(|e| e.to_string())
     }
 
     pub fn list_backups(&self) -> Result<Vec<String>, String> {

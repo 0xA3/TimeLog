@@ -229,62 +229,29 @@ class MainScreen {
 			app.error(app.t("main.noBackend"));
 			return;
 		}
-		app.lastEntry = null;
-		app.activeTimer = {
+		Api.timerStart({
 			clientId: app.selectedClient.id,
 			projectId: app.selectedProject.id,
-			activityId: app.selectedActivity.id,
-			startMs: Format.nowMs(),
-			tagIds: [],
-			notes: "",
-			isPause: false,
-			pausedActivityId: null,
-			pausedTagIds: [],
-			pausedNotes: ""
-		};
-		app.saveTimer();
-		app.render();
-	}
-
-	static function discardTimer(app:App):Void {
-		app.activeTimer = null;
-		app.updateTrayMenu();
-		if (Bridge.isAvailable()) {
-			Api.clearActiveTimer().then(function(_) {
-				app.render();
-				app.toast(app.t("main.recordingDiscarded"));
-			}).catchError(function(err) {
-				app.render();
-				app.toast(app.t("main.recordingDiscarded"));
-			});
-		} else {
-			app.render();
-			app.toast(app.t("main.recordingDiscarded"));
-		}
-	}
-
-	static function saveStoppedTimer(app:App, timer:ActiveTimer, end:Float):Void {
-		var input:EntryInput = {
-			id: null,
-			projectId: timer.projectId,
-			activityId: timer.activityId,
-			startMs: timer.startMs,
-			endMs: end,
-			notes: timer.notes,
-			isPause: timer.isPause,
-			tagIds: timer.tagIds.copy()
-		};
-		Api.saveEntry(input).then(function(entry) {
-			app.lastEntry = entry;
-			app.activeTimer = null;
+			activityId: app.selectedActivity.id
+		}).then(function(started) {
+			app.lastEntry = null;
+			app.activeTimer = started;
 			app.updateTrayMenu();
-			Api.clearActiveTimer().then(function(_) {
-				app.render();
-				app.toast(app.t("main.entrySaved"));
-			}).catchError(function(err) {
-				app.render();
-				app.toast(app.t("main.entrySaved"));
-			});
+			app.render();
+		}).catchError(function(err) {
+			app.error(app.t("settings.errorPrefix") + Std.string(err));
+		});
+	}
+
+	static function performStop(app:App, behavior:String):Void {
+		Api.timerStop(behavior).then(function(result) {
+			app.activeTimer = null;
+			if (result.saved && result.entry != null) {
+				app.lastEntry = result.entry;
+			}
+			app.updateTrayMenu();
+			app.render();
+			app.toast(app.t(result.saved ? "main.entrySaved" : "main.recordingDiscarded"));
 		}).catchError(function(err) {
 			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		});
@@ -304,38 +271,20 @@ class MainScreen {
 		if (!timer.isPause && duration < 2 * 60 * 1000) {
 			var behavior = app.settings.recordingBelowTwoMinutes;
 			if (behavior == "ignore") {
-				discardTimer(app);
+				performStop(app, "discard");
 				return;
 			}
 			if (behavior == "ask") {
 				var body = Dom.div(null, app.t("main.shortRecordingMessage"));
 				Components.showDialog(app, app.t("main.shortRecordingTitle"), body, [
 					{ label: app.t("common.cancel"), onClick: function() {} },
-					{ label: app.t("main.discard"), onClick: function() discardTimer(app) },
-					{ label: app.t("common.save"), onClick: function() saveStoppedTimer(app, timer, end) }
+					{ label: app.t("main.discard"), onClick: function() performStop(app, "discard") },
+					{ label: app.t("common.save"), onClick: function() performStop(app, "save") }
 				]);
 				return;
 			}
 		}
-		saveStoppedTimer(app, timer, end);
-	}
-
-	static function ensurePauseActivity(app:App, projectId:Int, cb:Activity->Void):Void {
-		Api.listActivities(projectId).then(function(activities) {
-			for (a in activities) {
-				if (a.name.toLowerCase() == "pause") {
-					cb(a);
-					return;
-				}
-			}
-			Api.saveActivity({ id: null, projectId: projectId, name: "Pause" }).then(function(a) {
-				cb(a);
-			}).catchError(function(err) {
-				app.error(app.t("settings.errorPrefix") + Std.string(err));
-			});
-		}).catchError(function(err) {
-			app.error(app.t("settings.errorPrefix") + Std.string(err));
-		});
+		performStop(app, "save");
 	}
 
 	public static function pauseTimer(app:App):Void {
@@ -347,35 +296,10 @@ class MainScreen {
 			app.error(app.t("main.noBackend"));
 			return;
 		}
-		var now = Format.nowMs();
-		var input:EntryInput = {
-			id: null,
-			projectId: timer.projectId,
-			activityId: timer.activityId,
-			startMs: timer.startMs,
-			endMs: now,
-			notes: timer.notes,
-			isPause: false,
-			tagIds: timer.tagIds.copy()
-		};
-		Api.saveEntry(input).then(function(saved) {
-			app.lastEntry = saved;
-			ensurePauseActivity(app, timer.projectId, function(pauseActivity) {
-				app.activeTimer = {
-					clientId: timer.clientId,
-					projectId: timer.projectId,
-					activityId: pauseActivity.id,
-					startMs: now,
-					tagIds: [],
-					notes: "",
-					isPause: true,
-					pausedActivityId: timer.activityId,
-					pausedTagIds: timer.tagIds.copy(),
-					pausedNotes: timer.notes
-				};
-				app.saveTimer();
-				app.render();
-			});
+		Api.timerPause().then(function(paused) {
+			app.activeTimer = paused;
+			app.updateTrayMenu();
+			app.render();
 		}).catchError(function(err) {
 			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		});
@@ -390,33 +314,9 @@ class MainScreen {
 			app.error(app.t("main.noBackend"));
 			return;
 		}
-		var now = Format.nowMs();
-		var pauseInput:EntryInput = {
-			id: null,
-			projectId: timer.projectId,
-			activityId: timer.activityId,
-			startMs: timer.startMs,
-			endMs: now,
-			notes: timer.notes,
-			isPause: true,
-			tagIds: timer.tagIds.copy()
-		};
-		Api.saveEntry(pauseInput).then(function(saved) {
-			app.lastEntry = saved;
-			var resumeId = timer.pausedActivityId != null ? timer.pausedActivityId : timer.activityId;
-			app.activeTimer = {
-				clientId: timer.clientId,
-				projectId: timer.projectId,
-				activityId: resumeId,
-				startMs: now,
-				tagIds: timer.pausedTagIds.copy(),
-				notes: timer.pausedNotes,
-				isPause: false,
-				pausedActivityId: null,
-				pausedTagIds: [],
-				pausedNotes: ""
-			};
-			app.saveTimer();
+		Api.timerContinue().then(function(resumed) {
+			app.activeTimer = resumed;
+			app.updateTrayMenu();
 			app.render();
 		}).catchError(function(err) {
 			app.error(app.t("settings.errorPrefix") + Std.string(err));

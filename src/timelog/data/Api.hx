@@ -3,6 +3,7 @@
 import js.lib.Promise;
 import tauri.Bridge;
 import timelog.model.Models.ActiveTimer;
+import timelog.model.Models.ApiInfo;
 import timelog.model.Models.Activity;
 import timelog.model.Models.Client;
 import timelog.model.Models.DataFile;
@@ -47,6 +48,11 @@ typedef EntryInput = {
 	var notes:String;
 	var isPause:Bool;
 	var tagIds:Array<Int>;
+}
+
+typedef TimerStopResult = {
+	var saved:Bool;
+	var entry:Null<Entry>;
 }
 
 /**
@@ -165,6 +171,30 @@ class Api {
 
 	public static function clearActiveTimer():Promise<Dynamic> {
 		return Bridge.invoke("clear_active_timer");
+	}
+
+	public static function timerStart(options:Dynamic):Promise<ActiveTimer> {
+		return Bridge.invoke("timer_start", { options: options });
+	}
+
+	public static function timerPause():Promise<ActiveTimer> {
+		return Bridge.invoke("timer_pause");
+	}
+
+	public static function timerContinue():Promise<ActiveTimer> {
+		return Bridge.invoke("timer_continue");
+	}
+
+	public static function timerPatch(patch:Dynamic):Promise<ActiveTimer> {
+		return Bridge.invoke("timer_patch", { patch: patch });
+	}
+
+	public static function timerStop(behavior:Null<String>):Promise<TimerStopResult> {
+		return Bridge.invoke("timer_stop", { behavior: behavior });
+	}
+
+	public static function getApiStatus():Promise<ApiInfo> {
+		return Bridge.invoke("get_api_status");
 	}
 
 	public static function logError(message:String):Promise<Dynamic> {

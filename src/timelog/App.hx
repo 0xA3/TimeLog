@@ -103,6 +103,9 @@ class App {
 			Bridge.listen("tray-action", function(payload) {
 				handleTrayAction(payload);
 			});
+			Bridge.listen("api-state-changed", function(payload) {
+				syncFromBackend();
+			});
 			Api.getSettings().then(function(s) {
 				settings = s;
 				applySettings();
@@ -425,7 +428,13 @@ class App {
 		render();
 		updateTrayMenu();
 		if (Bridge.isAvailable()) {
-			Api.saveSettings(next).then(function(_) {
+			Api.saveSettings(next).then(function(saved) {
+				if (saved != null && saved.apiToken != null && saved.apiToken != next.apiToken) {
+					next.apiToken = saved.apiToken;
+					if (settings == next) {
+						render();
+					}
+				}
 				if (message != null) {
 					toast(message);
 				}
@@ -435,6 +444,38 @@ class App {
 		} else if (message != null) {
 			toast(message);
 		}
+	}
+
+	public function syncFromBackend():Void {
+		if (!Bridge.isAvailable()) {
+			return;
+		}
+		Api.getSettings().then(function(s) {
+			settings = s;
+			applySettings();
+			Api.getActiveTimer().then(function(active) {
+				if (active != null) {
+					activeTimer = active;
+					hydrateSelection(function() {
+						render();
+						updateTrayMenu();
+					});
+				} else {
+					activeTimer = null;
+					Api.getSelection().then(function(sel) {
+						hydrateSavedSelection(sel, function() {
+							render();
+							updateTrayMenu();
+						});
+					}).catchError(function(err) {
+						render();
+						updateTrayMenu();
+					});
+				}
+			}).catchError(function(err) {
+				render();
+			});
+		}).catchError(function(err) {});
 	}
 
 	public function saveTimer(?onDone:Void->Void):Void {

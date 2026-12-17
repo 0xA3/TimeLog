@@ -10,7 +10,8 @@ recreation of the MPS TimeLog mobile app.
 - **Frontend / UI**: Haxe 4.3 compiled to JavaScript, rendering the DOM directly
   (no frontend framework, no Node.js build step).
 - **Desktop shell / backend**: Tauri v2 (Rust 2021), SQLite via `rusqlite`
-  (bundled), std-only local HTTP server for WiFi transfer, native system tray.
+  (bundled), std-only local HTTP servers for WiFi transfer and the optional JSON
+  API, native system tray.
 - **Product name**: `XA3 TimeLog`
 - **Tauri identifier**: `com.timelog.app`
 - **Cargo package**: `timelog` (lib `timelog_lib`), explicit `[[bin]] name = "TimeLog"`
@@ -33,7 +34,7 @@ cargo build --manifest-path src-tauri\Cargo.toml
 .\target\debug\TimeLog.exe
 .\target\debug\TimeLog.exe --minimized   # start hidden in tray
 
-# 4. Run Rust tests (13 tests: DB, migrations, export/PDF, WiFi server, etc.)
+# 4. Run Rust tests (17 tests: DB, migrations, export/PDF, WiFi server, timer, API, etc.)
 cargo test --manifest-path src-tauri\Cargo.toml
 
 # 5. Release build -> target\release\TimeLog.exe
@@ -92,6 +93,8 @@ app/
       logger.rs                 appends error messages to <data_dir>/errors.log
       models.rs                 serde models (camelCase JSON)
       db.rs                     Storage, SQLite schema/migrations, exports, PDF writer
+      timer.rs                  Shared timer state machine (start/pause/continue/stop/patch)
+      api.rs                    Local JSON HTTP API server (auth, SSE, OpenAPI)
       tray.rs                   tray icon/menu, theme-based icon selection
       wifi.rs                   local HTTP server for WiFi transfer
       autostart.rs              HKCU Run registry entry
@@ -136,8 +139,9 @@ app/
 - Events: `Bridge.listen(event, payload -> ...)`. `tray.rs` emits
   `tray-action` events consumed in `App.start()` via
   `App.handleTrayAction(payload)`.
-- `AppState` in `commands.rs` holds `storage: Mutex<Storage>`,
-  `wifi: Mutex<Option<WifiServer>>`, `tray_state: Mutex<TrayState>`.
+- `AppState` in `commands.rs` holds `storage: Arc<Mutex<Storage>>` (shared with
+  the API server), `wifi: Mutex<Option<WifiServer>>`,
+  `api: Mutex<Option<ApiServer>>`, `tray_state: Mutex<TrayState>`.
 - Long-running/synchronous Rust work is done inside the command; SQLite uses a
   single connection behind the mutex.
 - Tauri capabilities in `capabilities/default.json`: `core:default` already
@@ -289,6 +293,28 @@ lists/log data, `active_timer` and `selection`, but keeps the `settings` JSON.
   `list_data_files`; context menu Show (CSV/HTML preview via `read_data_file`),
   Send (open file / show in folder / copy path), Rename, Delete. Backend file
   commands sanitize names with `resolve_data_file`.
+- **JSON API** (`api.rs`, `timer.rs`, Settings → API):
+  - Settings: `apiEnabled` (default false), `apiPort` (8090), `apiToken`
+    (auto-generated on enable when empty), `apiLan` (bind `0.0.0.0` instead of
+    `127.0.0.1`), `apiCors`. `save_settings` reconciles the running server in
+    `commands::reconcile_api_server`; setup starts it if enabled. `get_api_status`
+    returns `{running, port, url, lan}`.
+  - Auth: `Authorization: Bearer <token>`, `X-API-Key`, or `?token=` (needed for
+    SSE). Tokens are omitted from `GET /api/v1/settings`.
+  - Timer state machine is shared in `timer.rs`: Tauri commands `timer_start`,
+    `timer_pause`, `timer_continue`, `timer_stop`, `timer_patch` and the API use
+    the same logic. `MainScreen` uses these commands instead of manipulating the
+    timer locally.
+  - API routes (`/api/v1`): `status`, `selection` GET/PUT, `timer` GET/PATCH,
+    `timer/start|pause|continue|stop`, CRUD for `clients`, `projects`,
+    `activities`, `tags`, `entries`, project-activity linking, `summary`,
+    `settings` GET/PATCH (safe display/format fields only), `files` list/download,
+    `backup`, `show-window`, and SSE `events`. `/api/v1/openapi.json` describes
+    the surface. Mutations emit the Tauri event `api-state-changed`; `App`
+    listens and calls `syncFromBackend()` to rehydrate settings/timer/selection
+    and refresh the current screen.
+  - Timer/stop behavior: `behavior` is `auto` (uses `recordingBelowTwoMinutes`,
+    treating `ask` as save), `save`, or `discard`.
 - **WiFi transfer** (`WifiScreen.hx`, `wifi.rs`):
   - `start_wifi_transfer(port, password)` binds `0.0.0.0:port` (1000–65535)
     on a nonblocking listener thread; `stop_wifi_transfer` sets stop flag and

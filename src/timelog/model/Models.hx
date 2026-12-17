@@ -104,6 +104,13 @@ typedef WifiInfo = {
 	var url:String;
 }
 
+typedef ApiInfo = {
+	var running:Bool;
+	var port:Int;
+	var url:String;
+	var lan:Bool;
+}
+
 typedef DataFile = {
 	var name:String;
 	var kind:String;
@@ -148,4 +155,9 @@ typedef Settings = {
 	var pdfTitle:String;
 	var wifiPort:Int;
 	var wifiPassword:String;
+	var apiEnabled:Bool;
+	var apiPort:Int;
+	var apiToken:String;
+	var apiLan:Bool;
+	var apiCors:Bool;
 }

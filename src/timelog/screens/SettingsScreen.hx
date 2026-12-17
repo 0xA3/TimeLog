@@ -123,6 +123,26 @@ class SettingsScreen {
 			Components.inputDialog(app, app.t("settings.pdfTitleDialog"), app.settings.pdfTitle, function(v) setField("pdfTitle", v));
 		});
 
+		groupTitle("settings.api");
+		toggleRow("settings.apiEnabled", "settings.apiEnabledDesc", app.settings.apiEnabled, function(v) setField("apiEnabled", v));
+		valueRow("settings.apiPort", Std.string(app.settings.apiPort), function() {
+			Components.inputDialog(app, app.t("settings.apiPort"), Std.string(app.settings.apiPort), function(v) {
+				var port = Std.parseInt(v.trim());
+				if (port == null || port < 1000 || port > 65535) {
+					app.error(app.t("settings.apiPortInvalid"));
+					return;
+				}
+				setField("apiPort", port);
+			});
+		});
+		valueRow("settings.apiToken", app.settings.apiToken == null || app.settings.apiToken == "" ? app.t("settings.apiTokenEmpty") : "********", function() {
+			Components.inputDialog(app, app.t("settings.apiToken"), app.settings.apiToken == null ? "" : app.settings.apiToken, function(v) {
+				setField("apiToken", v.trim());
+			});
+		});
+		toggleRow("settings.apiLan", "settings.apiLanDesc", app.settings.apiLan, function(v) setField("apiLan", v));
+		toggleRow("settings.apiCors", "settings.apiCorsDesc", app.settings.apiCors, function(v) setField("apiCors", v));
+
 		groupTitle("settings.database");
 
 		var dataDirPath = "";

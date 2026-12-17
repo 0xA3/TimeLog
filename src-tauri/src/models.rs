@@ -126,6 +126,15 @@ pub struct WifiInfo {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ApiInfo {
+    pub running: bool,
+    pub port: u16,
+    pub url: String,
+    pub lan: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DataFile {
     pub name: String,
     pub kind: String,
@@ -332,6 +341,11 @@ pub struct Settings {
     pub pdf_title: String,
     pub wifi_port: u16,
     pub wifi_password: String,
+    pub api_enabled: bool,
+    pub api_port: u16,
+    pub api_token: String,
+    pub api_lan: bool,
+    pub api_cors: bool,
 }
 
 impl Default for Settings {
@@ -362,6 +376,11 @@ impl Default for Settings {
             pdf_title: String::new(),
             wifi_port: 8080,
             wifi_password: String::new(),
+            api_enabled: false,
+            api_port: 8090,
+            api_token: String::new(),
+            api_lan: false,
+            api_cors: false,
         }
     }
 }

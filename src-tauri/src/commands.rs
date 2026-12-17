@@ -1,14 +1,74 @@
+use crate::api::{self, ApiServer};
 use crate::db::Storage;
 use crate::models::*;
+use crate::timer::{self, StartOptions, StopBehavior, StopOutcome, TimerPatch};
 use crate::wifi::{local_ip, WifiServer};
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::State;
 
 pub struct AppState {
-    pub storage: Mutex<Storage>,
+    pub storage: Arc<Mutex<Storage>>,
     pub wifi: Mutex<Option<WifiServer>>,
+    pub api: Mutex<Option<ApiServer>>,
     pub tray_state: Mutex<TrayState>,
+}
+
+pub fn reconcile_api_server(
+    app: &tauri::AppHandle,
+    state: &AppState,
+    settings: &Settings,
+) -> Result<ApiInfo, String> {
+    let mut api_guard = state.api.lock().map_err(lock_err)?;
+    if let Some(existing) = api_guard.as_ref() {
+        let same = settings.api_enabled
+            && existing.port() == settings.api_port
+            && existing.lan() == settings.api_lan
+            && existing.cors() == settings.api_cors
+            && existing.token() == settings.api_token.trim();
+        if same {
+            return Ok(ApiInfo {
+                running: true,
+                port: existing.port(),
+                url: api::api_url(existing.port(), existing.lan()),
+                lan: existing.lan(),
+            });
+        }
+    }
+    if let Some(existing) = api_guard.take() {
+        existing.stop();
+    }
+    if !settings.api_enabled {
+        return Ok(ApiInfo {
+            running: false,
+            port: 0,
+            url: String::new(),
+            lan: false,
+        });
+    }
+    if settings.api_port < 1000 {
+        return Err("API port must be a 4 or 5 digit number (1000-65535)".to_string());
+    }
+    let token = settings.api_token.trim().to_string();
+    if token.is_empty() {
+        return Err("API token must not be empty".to_string());
+    }
+    let server = ApiServer::start(
+        state.storage.clone(),
+        settings.api_port,
+        token,
+        settings.api_lan,
+        settings.api_cors,
+        Some(app.clone()),
+    )?;
+    let info = ApiInfo {
+        running: true,
+        port: server.port(),
+        url: api::api_url(server.port(), settings.api_lan),
+        lan: settings.api_lan,
+    };
+    *api_guard = Some(server);
+    Ok(info)
 }
 
 fn lock_err<T>(_: T) -> String {
@@ -177,13 +237,40 @@ pub fn get_settings(state: State<'_, AppState>) -> Result<Settings, String> {
 }
 
 #[tauri::command]
-pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> Result<Settings, String> {
+pub fn save_settings(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    mut settings: Settings,
+) -> Result<Settings, String> {
+    if settings.api_enabled && settings.api_token.trim().is_empty() {
+        settings.api_token = api::generate_token();
+    }
     let saved = {
         let storage = state.storage.lock().map_err(lock_err)?;
         storage.save_settings(settings)?
     };
     crate::autostart::apply(saved.autostart, saved.autostart_minimized)?;
+    reconcile_api_server(&app, &state, &saved)?;
     Ok(saved)
+}
+
+#[tauri::command]
+pub fn get_api_status(state: State<'_, AppState>) -> Result<ApiInfo, String> {
+    let api_guard = state.api.lock().map_err(lock_err)?;
+    match api_guard.as_ref() {
+        Some(server) => Ok(ApiInfo {
+            running: true,
+            port: server.port(),
+            url: api::api_url(server.port(), server.lan()),
+            lan: server.lan(),
+        }),
+        None => Ok(ApiInfo {
+            running: false,
+            port: 0,
+            url: String::new(),
+            lan: false,
+        }),
+    }
 }
 
 #[tauri::command]
@@ -219,7 +306,49 @@ pub fn save_selection(
     selection: Selection,
 ) -> Result<Selection, String> {
     let storage = state.storage.lock().map_err(lock_err)?;
+    storage.validate_selection(&selection)?;
     storage.save_selection(selection)
+}
+
+#[tauri::command]
+pub fn timer_start(
+    state: State<'_, AppState>,
+    options: Option<StartOptions>,
+) -> Result<ActiveTimer, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    timer::start(&storage, options.unwrap_or_default())
+}
+
+#[tauri::command]
+pub fn timer_pause(state: State<'_, AppState>) -> Result<ActiveTimer, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    timer::pause(&storage)
+}
+
+#[tauri::command]
+pub fn timer_continue(state: State<'_, AppState>) -> Result<ActiveTimer, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    timer::continue_timer(&storage)
+}
+
+#[tauri::command]
+pub fn timer_patch(
+    state: State<'_, AppState>,
+    patch: TimerPatch,
+) -> Result<ActiveTimer, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    timer::patch(&storage, patch)
+}
+
+#[tauri::command]
+pub fn timer_stop(
+    state: State<'_, AppState>,
+    behavior: Option<String>,
+    end_ms: Option<i64>,
+) -> Result<StopOutcome, String> {
+    let behavior = StopBehavior::parse(behavior.as_deref())?;
+    let storage = state.storage.lock().map_err(lock_err)?;
+    timer::stop(&storage, behavior, end_ms)
 }
 
 fn expand_env_vars(input: &str) -> String {

@@ -30,7 +30,12 @@ class DefaultSettings {
 			pdfOrientation: "portrait",
 			pdfTitle: "Time recording",
 			wifiPort: 8080,
-			wifiPassword: ""
+			wifiPassword: "",
+			apiEnabled: false,
+			apiPort: 8090,
+			apiToken: "",
+			apiLan: false,
+			apiCors: false
 		};
 	}
 }

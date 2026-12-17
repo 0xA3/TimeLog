@@ -528,6 +528,30 @@ Opens a dialog box where the paper size for PDF export can be set (DIN A4 or Let
 
 Opens a dialog box where a title for the PDF file can be entered.
 
+### API
+
+#### Enable API
+
+Starts a local HTTP JSON API (default port 8090) for automation and integrations. It listens on localhost only unless "Allow LAN access" is enabled.
+
+#### API port
+
+Port of the local API server. It must be a 4 or 5 digit number (1000-65535).
+
+#### API token
+
+Bearer token required for every API request (Authorization: Bearer token or X-API-Key header). If left empty, a token is generated automatically when the API is enabled.
+
+#### Allow LAN access
+
+Listen on all network interfaces instead of localhost only.
+
+#### Enable CORS
+
+Adds CORS headers so browser-based clients from other origins can call the API.
+
+The API documentation (OpenAPI) is available at `/api/v1/openapi.json`.
+
 ### Database
 
 #### Backup

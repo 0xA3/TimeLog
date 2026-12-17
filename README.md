@@ -13,10 +13,11 @@ XA3 TimeLog is a desktop time-tracking application for Windows, built with **Hax
 - **Entry editor**: client/project/activity pickers, date and time dialogs, duration editing, hourly rate editing, computed turnover, tags and notes.
 - **Filter**: multi-select clients, projects, activities and tags; date range with today/this week/this month/this year shortcuts; applied to Log, Statistics and Export.
 - **Statistics**: monthly and annual duration, pauses, net time and turnover, plus monthly averages, with year navigation and filter support.
-- **Settings**: background (light/dark/system), button color, language (EN/DE), short-recording behavior, time correction behavior, show flags, formats, export/PDF options and database actions (backup, restore, reset).
+- **Settings**: background (light/dark/system), button color, language (EN/DE), short-recording behavior, time correction behavior, show flags, formats, export/PDF options, API settings (enable, port, token, LAN, CORS) and database actions (backup, restore, reset).
 - **Export / Import**: CSV, HTML and PDF export with selectable columns, sorting, rounding and PDF options; CSV import with required-column validation, creation of missing clients/projects/activities/tags and duplicate skipping.
 - **File manager**: browse exports and backups, show CSV/HTML content, open/show in folder/copy path, rename and delete files.
 - **WiFi transfer**: local HTTP server to download exports/backups from other devices in the same network, optional password protection, configurable port and share/copy URL.
+- **JSON API**: optional local HTTP API (`/api/v1`) with bearer-token auth for reading/writing clients, projects, activities, tags and entries, setting the selection, controlling the timer, querying summaries, downloading exports/backups and streaming state changes via SSE. Includes an OpenAPI document at `/api/v1/openapi.json`.
 - **System tray**: Show window, Start/Pause/Stop timer, current project's activity submenu and Quit. Closing the window hides it to the tray.
 - **Help**: in-app documentation rendered from `docs/help.md`.
 
@@ -61,6 +62,8 @@ app/
       logger.rs               Error log writer (errors.log in data dir)
       models.rs               Rust data models
       db.rs                   SQLite storage, migrations, exports, PDF
+      timer.rs                Shared timer state machine (UI and API)
+      api.rs                  Local JSON HTTP API server
       tray.rs                 System tray icon and menu
       wifi.rs                 Local HTTP file transfer server
 ```
@@ -130,12 +133,13 @@ The SQLite schema is versioned and migrations run automatically on startup (incl
 - The Haxe frontend is a single-page application rendering DOM directly; `App` owns screen state, routing, settings and tray-state synchronization.
 - Communication with Rust uses typed wrappers in `src/timelog/data/Api.hx` over `window.__TAURI__.core.invoke`.
 - The Rust side exposes commands for CRUD, storage, backup/restore, export/PDF, file manager and WiFi transfer.
-- The system tray menu is built in Rust and emits `tray-action` events to the frontend, which reuses the same timer logic as the UI.
+- The timer state machine lives in Rust (`timer.rs`) and is used by both the Tauri commands called from the UI and the optional JSON API (`api.rs`). API mutations emit `api-state-changed` events so the open UI rehydrates itself.
+- The system tray menu is built in Rust and emits `tray-action` events to the frontend, which reuses the same timer commands as the UI.
 - Window close is intercepted and hides the window to the tray; use the tray menu's **Quit** to exit completely.
 
 ## Tests
 
-Run the Rust test suite (storage, migrations, shared activities, export/PDF, file manager, WiFi server, selection and timer persistence):
+Run the Rust test suite (storage, migrations, shared activities, export/PDF, file manager, WiFi server, timer logic, JSON API, selection and timer persistence):
 
 ```powershell
 cargo test --manifest-path src-tauri/Cargo.toml

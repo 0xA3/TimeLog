@@ -1,14 +1,16 @@
-﻿mod autostart;
+﻿mod api;
+mod autostart;
 mod commands;
 mod db;
 mod logger;
 mod models;
+mod timer;
 mod tray;
 mod wifi;
 
 use commands::AppState;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -55,7 +57,8 @@ pub fn run() {
                     return Err(Box::<dyn std::error::Error>::from(err));
                 }
             };
-            if let Ok(settings) = storage.get_settings() {
+            let startup_settings = storage.get_settings().ok();
+            if let Some(settings) = &startup_settings {
                 if settings.autostart {
                     if let Err(err) = autostart::apply(true, settings.autostart_minimized) {
                         logger::error(&format!("Failed to apply autostart: {err}"));
@@ -64,11 +67,29 @@ pub fn run() {
             }
             let start_minimized = std::env::args().any(|arg| arg == "--minimized");
             let initial_tray = models::TrayState::default();
+            let storage = Arc::new(Mutex::new(storage));
             app.manage(AppState {
-                storage: Mutex::new(storage),
+                storage: storage.clone(),
                 wifi: Mutex::new(None),
+                api: Mutex::new(None),
                 tray_state: Mutex::new(initial_tray.clone()),
             });
+            if let Some(mut settings) = startup_settings {
+                if settings.api_enabled && settings.api_token.trim().is_empty() {
+                    settings.api_token = api::generate_token();
+                    if let Ok(guard) = storage.lock() {
+                        if let Err(err) = guard.save_settings(settings.clone()) {
+                            logger::error(&format!("Failed to store generated API token: {err}"));
+                        }
+                    }
+                }
+                if settings.api_enabled {
+                    let state = app.state::<AppState>();
+                    if let Err(err) = commands::reconcile_api_server(app.handle(), state.inner(), &settings) {
+                        logger::error(&format!("Failed to start API server: {err}"));
+                    }
+                }
+            }
             tray::create_tray(app.handle(), &initial_tray)?;
             if let Some(window) = app.get_webview_window("main") {
                 if start_minimized {
@@ -121,11 +142,17 @@ pub fn run() {
             commands::delete_entries,
             commands::get_settings,
             commands::save_settings,
+            commands::get_api_status,
             commands::get_active_timer,
             commands::save_active_timer,
             commands::clear_active_timer,
             commands::get_selection,
             commands::save_selection,
+            commands::timer_start,
+            commands::timer_pause,
+            commands::timer_continue,
+            commands::timer_patch,
+            commands::timer_stop,
             commands::start_wifi_transfer,
             commands::stop_wifi_transfer,
             commands::get_wifi_status,
