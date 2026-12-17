@@ -37,7 +37,7 @@ class TagsScreen {
 					return;
 				}
 				if (!Bridge.isAvailable()) {
-					app.toast(app.t("main.noBackend"));
+					app.error(app.t("main.noBackend"));
 					return;
 				}
 				Api.saveTag({ id: t.id, name: trimmed }).then(function(updated) {
@@ -48,7 +48,7 @@ class TagsScreen {
 					}
 					render();
 				}).catchError(function(err) {
-					app.toast(app.t("settings.errorPrefix") + Std.string(err));
+					app.error(app.t("settings.errorPrefix") + Std.string(err));
 				});
 			});
 		}
@@ -57,7 +57,7 @@ class TagsScreen {
 			var message = app.t("tags.deleteConfirm").split("{name}").join(t.name);
 			Components.confirmDialog(app, app.t("tags.deleteTag"), message, app.t("common.delete"), function() {
 				if (!Bridge.isAvailable()) {
-					app.toast(app.t("main.noBackend"));
+					app.error(app.t("main.noBackend"));
 					return;
 				}
 				Api.deleteTag(t.id).then(function(_) {
@@ -71,7 +71,7 @@ class TagsScreen {
 					app.toast(app.t("lists.deleted"));
 					render();
 				}).catchError(function(err) {
-					app.toast(app.t("settings.errorPrefix") + Std.string(err));
+					app.error(app.t("settings.errorPrefix") + Std.string(err));
 				});
 			});
 		}
@@ -119,7 +119,7 @@ class TagsScreen {
 				allTags = tags;
 				render();
 			}).catchError(function(err) {
-				app.toast(app.t("settings.errorPrefix") + Std.string(err));
+				app.error(app.t("settings.errorPrefix") + Std.string(err));
 				Dom.clear(content);
 				content.appendChild(Dom.div("empty-list", app.t("tags.empty")));
 			});
@@ -127,7 +127,7 @@ class TagsScreen {
 
 		function addTag():Void {
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			Components.inputDialog(app, app.t("tags.newTag"), "", function(name) {
@@ -140,7 +140,7 @@ class TagsScreen {
 					selected.push(tag.id);
 					render();
 				}).catchError(function(err) {
-					app.toast(app.t("settings.errorPrefix") + Std.string(err));
+					app.error(app.t("settings.errorPrefix") + Std.string(err));
 				});
 			});
 		}

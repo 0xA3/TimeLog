@@ -18,7 +18,7 @@ class FilemanagerScreen {
 		var load:Void->Void = null;
 
 		function showError(err:Dynamic):Void {
-			app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		}
 
 		function showFile(file:DataFile):Void {

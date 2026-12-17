@@ -24,7 +24,7 @@ class WifiScreen {
 		var statusEl:Element = null;
 
 		function showError(err:Dynamic):Void {
-			app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		}
 
 		function copyUrl(url:String):Void {
@@ -85,7 +85,7 @@ class WifiScreen {
 				var re = new EReg("^[0-9]{4,5}$", "");
 				var port = Std.parseInt(trimmed);
 				if (!re.match(trimmed) || port == null || port < 1000 || port > 65535) {
-					app.toast(app.t("wifi.invalidPort"));
+					app.error(app.t("wifi.invalidPort"));
 					return;
 				}
 				var next = copySettings(app.settings);
@@ -105,7 +105,7 @@ class WifiScreen {
 				if (st.running && st.url != "") {
 					copyUrl(st.url);
 				} else {
-					app.toast(app.t("wifi.startFirst"));
+					app.error(app.t("wifi.startFirst"));
 				}
 			}).catchError(showError);
 		});
@@ -118,12 +118,12 @@ class WifiScreen {
 		var shareBox = Dom.div("entry-box", app.t("wifi.share"));
 		shareBox.addEventListener("click", function(e) {
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			Api.getWifiStatus().then(function(st) {
 				if (!st.running) {
-					app.toast(app.t("wifi.startFirst"));
+					app.error(app.t("wifi.startFirst"));
 					return;
 				}
 				Components.menuSheet(app, app.t("wifi.share"), [
@@ -135,7 +135,7 @@ class WifiScreen {
 
 		function toggleConnection():Void {
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			Api.getWifiStatus().then(function(st) {
@@ -147,7 +147,7 @@ class WifiScreen {
 				} else {
 					var port = app.settings.wifiPort;
 					if (port < 1000 || port > 65535) {
-						app.toast(app.t("wifi.invalidPort"));
+						app.error(app.t("wifi.invalidPort"));
 						return;
 					}
 					Api.startWifiTransfer(port, app.settings.wifiPassword).then(function(info) {

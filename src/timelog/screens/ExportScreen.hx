@@ -38,7 +38,7 @@ class ExportScreen {
 		var content = Dom.div("screen-pad");
 
 		function showError(err:Dynamic):Void {
-			app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		}
 
 		function addRow(labelKey:String, value:String, onClick:Void->Void):Void {
@@ -219,24 +219,24 @@ class ExportScreen {
 			app.toast(app.t("export.created") + path);
 			if (app.exportAction == "send") {
 				Api.openDataFile("export", name).catchError(function(err) {
-					app.toast(app.t("settings.errorPrefix") + Std.string(err));
+					app.error(app.t("settings.errorPrefix") + Std.string(err));
 				});
 			}
 		}
 
 		function performExport():Void {
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			var rawName = app.exportFilename.trim();
 			if (rawName == "") {
-				app.toast(app.t("export.noFilename"));
+				app.error(app.t("export.noFilename"));
 				return;
 			}
 			var cols = [for (c in COLUMNS) if (app.exportColumns.indexOf(c.key) >= 0) c];
 			if (cols.length == 0) {
-				app.toast(app.t("export.noColumns"));
+				app.error(app.t("export.noColumns"));
 				return;
 			}
 			var format = app.exportFormat;

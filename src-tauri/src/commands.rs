@@ -252,6 +252,12 @@ pub fn get_data_directory(state: State<'_, AppState>) -> Result<String, String> 
 }
 
 #[tauri::command]
+pub fn log_error(message: String) -> Result<(), String> {
+    crate::logger::error(&message);
+    Ok(())
+}
+
+#[tauri::command]
 pub fn set_data_directory(state: State<'_, AppState>, path: String) -> Result<String, String> {
     let trimmed = path.trim().trim_matches('"');
     if trimmed.is_empty() {
@@ -269,7 +275,9 @@ pub fn set_data_directory(state: State<'_, AppState>, path: String) -> Result<St
         }
     }
     let mut storage = state.storage.lock().map_err(lock_err)?;
-    storage.relocate_data_directory(&new_path)
+    let result = storage.relocate_data_directory(&new_path)?;
+    crate::logger::set_log_dir(std::path::Path::new(&result));
+    Ok(result)
 }
 
 #[tauri::command]

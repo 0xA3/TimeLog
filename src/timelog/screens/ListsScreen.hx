@@ -33,14 +33,14 @@ class ListsScreen {
 		}
 
 		function showError(err:Dynamic):Void {
-			app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			app.error(app.t("settings.errorPrefix") + Std.string(err));
 			Dom.clear(content);
 			content.appendChild(Dom.div("empty-list", app.t("lists.empty")));
 		}
 
 		function selectClient(c:Client):Void {
 			if (app.activeTimer != null) {
-				app.toast(app.t("main.onlyActivity"));
+				app.error(app.t("main.onlyActivity"));
 				return;
 			}
 			if (app.selectedClient == null || app.selectedClient.id != c.id) {
@@ -54,7 +54,7 @@ class ListsScreen {
 
 		function selectProject(p:Project):Void {
 			if (app.activeTimer != null) {
-				app.toast(app.t("main.onlyActivity"));
+				app.error(app.t("main.onlyActivity"));
 				return;
 			}
 			if (app.selectedProject == null || app.selectedProject.id != p.id) {
@@ -68,7 +68,7 @@ class ListsScreen {
 		function selectActivity(a:Activity):Void {
 			if (app.activeTimer != null) {
 				if (app.activeTimer.isPause) {
-					app.toast(app.t("main.pausedNoActivity"));
+					app.error(app.t("main.pausedNoActivity"));
 					return;
 				}
 				app.activeTimer.activityId = a.id;
@@ -120,7 +120,7 @@ class ListsScreen {
 					return;
 				}
 				if (!Bridge.isAvailable()) {
-					app.toast(app.t("main.noBackend"));
+					app.error(app.t("main.noBackend"));
 					return;
 				}
 				Api.saveClient({ id: c.id, name: trimmed }).then(function(updated) {
@@ -129,7 +129,7 @@ class ListsScreen {
 					}
 					reload();
 				}).catchError(function(err) {
-					app.toast(app.t("settings.errorPrefix") + Std.string(err));
+					app.error(app.t("settings.errorPrefix") + Std.string(err));
 				});
 			});
 		}
@@ -161,12 +161,12 @@ class ListsScreen {
 						}
 						var rate = Format.parseRateCents(rateInput.value);
 						if (rate == -1) {
-							app.toast(app.t("lists.invalidRate"));
+							app.error(app.t("lists.invalidRate"));
 							editProject(p);
 							return;
 						}
 						if (!Bridge.isAvailable()) {
-							app.toast(app.t("main.noBackend"));
+							app.error(app.t("main.noBackend"));
 							return;
 						}
 						Api.saveProject({
@@ -181,7 +181,7 @@ class ListsScreen {
 							app.updateTrayMenu();
 							reload();
 						}).catchError(function(err) {
-							app.toast(app.t("settings.errorPrefix") + Std.string(err));
+							app.error(app.t("settings.errorPrefix") + Std.string(err));
 						});
 					}
 				}
@@ -191,7 +191,7 @@ class ListsScreen {
 
 		function editActivity(a:Activity):Void {
 			if (app.selectedProject == null) {
-				app.toast(app.t("main.selectProjectFirst"));
+				app.error(app.t("main.selectProjectFirst"));
 				return;
 			}
 			var projectId = app.selectedProject.id;
@@ -201,7 +201,7 @@ class ListsScreen {
 					return;
 				}
 				if (!Bridge.isAvailable()) {
-					app.toast(app.t("main.noBackend"));
+					app.error(app.t("main.noBackend"));
 					return;
 				}
 				Api.saveActivity({
@@ -214,18 +214,18 @@ class ListsScreen {
 					}
 					reload();
 				}).catchError(function(err) {
-					app.toast(app.t("settings.errorPrefix") + Std.string(err));
+					app.error(app.t("settings.errorPrefix") + Std.string(err));
 				});
 			});
 		}
 
 		function toggleArchiveClient(c:Client):Void {
 			if (app.activeTimer != null && app.activeTimer.clientId == c.id) {
-				app.toast(app.t("lists.cannotArchiveActive"));
+				app.error(app.t("lists.cannotArchiveActive"));
 				return;
 			}
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			Api.setClientArchived(c.id, !c.archived).then(function(updated) {
@@ -235,17 +235,17 @@ class ListsScreen {
 				app.toast(app.t(updated.archived ? "lists.archivedToast" : "lists.reactivatedToast"));
 				reload();
 			}).catchError(function(err) {
-				app.toast(app.t("settings.errorPrefix") + Std.string(err));
+				app.error(app.t("settings.errorPrefix") + Std.string(err));
 			});
 		}
 
 		function toggleArchiveProject(p:Project):Void {
 			if (app.activeTimer != null && app.activeTimer.projectId == p.id) {
-				app.toast(app.t("lists.cannotArchiveActive"));
+				app.error(app.t("lists.cannotArchiveActive"));
 				return;
 			}
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			Api.setProjectArchived(p.id, !p.archived).then(function(updated) {
@@ -255,18 +255,18 @@ class ListsScreen {
 				app.toast(app.t(updated.archived ? "lists.archivedToast" : "lists.reactivatedToast"));
 				reload();
 			}).catchError(function(err) {
-				app.toast(app.t("settings.errorPrefix") + Std.string(err));
+				app.error(app.t("settings.errorPrefix") + Std.string(err));
 			});
 		}
 
 		function deleteClient(c:Client):Void {
 			if (app.activeTimer != null && app.activeTimer.clientId == c.id) {
-				app.toast(app.t("lists.cannotDeleteActive"));
+				app.error(app.t("lists.cannotDeleteActive"));
 				return;
 			}
 			Components.confirmDialog(app, app.t("lists.deleteClient"), confirmText("lists.deleteClientConfirm", c.name), app.t("common.delete"), function() {
 				if (!Bridge.isAvailable()) {
-					app.toast(app.t("main.noBackend"));
+					app.error(app.t("main.noBackend"));
 					return;
 				}
 				Api.deleteClient(c.id).then(function(_) {
@@ -279,19 +279,19 @@ class ListsScreen {
 					app.toast(app.t("lists.deleted"));
 					reload();
 				}).catchError(function(err) {
-					app.toast(app.t("settings.errorPrefix") + Std.string(err));
+					app.error(app.t("settings.errorPrefix") + Std.string(err));
 				});
 			});
 		}
 
 		function deleteProject(p:Project):Void {
 			if (app.activeTimer != null && app.activeTimer.projectId == p.id) {
-				app.toast(app.t("lists.cannotDeleteActive"));
+				app.error(app.t("lists.cannotDeleteActive"));
 				return;
 			}
 			Components.confirmDialog(app, app.t("lists.deleteProject"), confirmText("lists.deleteProjectConfirm", p.name), app.t("common.delete"), function() {
 				if (!Bridge.isAvailable()) {
-					app.toast(app.t("main.noBackend"));
+					app.error(app.t("main.noBackend"));
 					return;
 				}
 				Api.deleteProject(p.id).then(function(_) {
@@ -303,24 +303,24 @@ class ListsScreen {
 					app.toast(app.t("lists.deleted"));
 					reload();
 				}).catchError(function(err) {
-					app.toast(app.t("settings.errorPrefix") + Std.string(err));
+					app.error(app.t("settings.errorPrefix") + Std.string(err));
 				});
 			});
 		}
 
 		function deleteActivity(a:Activity):Void {
 			if (app.activeTimer != null && (app.activeTimer.activityId == a.id || app.activeTimer.pausedActivityId == a.id)) {
-				app.toast(app.t("lists.cannotDeleteActive"));
+				app.error(app.t("lists.cannotDeleteActive"));
 				return;
 			}
 			if (app.selectedProject == null) {
-				app.toast(app.t("main.selectProjectFirst"));
+				app.error(app.t("main.selectProjectFirst"));
 				return;
 			}
 			var projectId = app.selectedProject.id;
 			Components.confirmDialog(app, app.t("lists.deleteActivity"), confirmText("lists.deleteActivityConfirm", a.name), app.t("common.delete"), function() {
 				if (!Bridge.isAvailable()) {
-					app.toast(app.t("main.noBackend"));
+					app.error(app.t("main.noBackend"));
 					return;
 				}
 				Api.deleteActivity(projectId, a.id).then(function(_) {
@@ -331,7 +331,7 @@ class ListsScreen {
 					app.toast(app.t("lists.deleted"));
 					reload();
 				}).catchError(function(err) {
-					app.toast(app.t("settings.errorPrefix") + Std.string(err));
+					app.error(app.t("settings.errorPrefix") + Std.string(err));
 				});
 			});
 		}
@@ -439,7 +439,7 @@ class ListsScreen {
 
 		function openActivityPicker(projectId:Int):Void {
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			Api.listAllActivities().then(function(all) {
@@ -456,7 +456,7 @@ class ListsScreen {
 						Api.addProjectActivity(projectId, item.id).then(function(_) {
 							reload();
 						}).catchError(function(err) {
-							app.toast(app.t("settings.errorPrefix") + Std.string(err));
+							app.error(app.t("settings.errorPrefix") + Std.string(err));
 						});
 					});
 					body.appendChild(row);
@@ -465,17 +465,17 @@ class ListsScreen {
 					{ label: app.t("common.cancel"), onClick: function() {} }
 				]);
 			}).catchError(function(err) {
-				app.toast(app.t("settings.errorPrefix") + Std.string(err));
+				app.error(app.t("settings.errorPrefix") + Std.string(err));
 			});
 		}
 
 		function newActivityDialog():Void {
 			if (app.selectedProject == null) {
-				app.toast(app.t("main.selectProjectFirst"));
+				app.error(app.t("main.selectProjectFirst"));
 				return;
 			}
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			var projectId = app.selectedProject.id;
@@ -512,7 +512,7 @@ class ListsScreen {
 						}).then(function(a) {
 							reload();
 						}).catchError(function(err) {
-							app.toast(app.t("settings.errorPrefix") + Std.string(err));
+							app.error(app.t("settings.errorPrefix") + Std.string(err));
 						});
 					}
 				}
@@ -523,14 +523,14 @@ class ListsScreen {
 		function addItem():Void {
 			if (scope == "activities") {
 				if (app.selectedProject == null) {
-					app.toast(app.t("main.selectProjectFirst"));
+					app.error(app.t("main.selectProjectFirst"));
 					return;
 				}
 				newActivityDialog();
 				return;
 			}
 			if (scope == "projects" && app.selectedClient == null) {
-				app.toast(app.t("main.selectClientFirst"));
+				app.error(app.t("main.selectClientFirst"));
 				return;
 			}
 			var addTitleKey = scope == "clients" ? "lists.newClient" : "lists.newProject";
@@ -540,7 +540,7 @@ class ListsScreen {
 					return;
 				}
 				if (!Bridge.isAvailable()) {
-					app.toast(app.t("main.noBackend"));
+					app.error(app.t("main.noBackend"));
 					return;
 				}
 				switch (scope) {
@@ -548,7 +548,7 @@ class ListsScreen {
 						Api.saveClient({ id: null, name: trimmed }).then(function(c) {
 							reload();
 						}).catchError(function(err) {
-							app.toast(app.t("settings.errorPrefix") + Std.string(err));
+							app.error(app.t("settings.errorPrefix") + Std.string(err));
 						});
 					case "projects":
 						Api.saveProject({
@@ -559,7 +559,7 @@ class ListsScreen {
 						}).then(function(p) {
 							reload();
 						}).catchError(function(err) {
-							app.toast(app.t("settings.errorPrefix") + Std.string(err));
+							app.error(app.t("settings.errorPrefix") + Std.string(err));
 						});
 					default:
 				}

@@ -35,7 +35,7 @@ class MainScreen {
 		var clientName = app.selectedClient != null ? app.selectedClient.name : app.t("main.selectClient");
 		addSelection("main.client", "person", clientName, !isRecording, function() {
 			if (app.activeTimer != null) {
-				app.toast(app.t("main.onlyActivity"));
+				app.error(app.t("main.onlyActivity"));
 				return;
 			}
 			app.navigate("clients", { mode: "main" });
@@ -44,11 +44,11 @@ class MainScreen {
 		var projectName = app.selectedProject != null ? app.selectedProject.name : app.t("main.selectProject");
 		addSelection("main.project", "folder", projectName, !isRecording, function() {
 			if (app.activeTimer != null) {
-				app.toast(app.t("main.onlyActivity"));
+				app.error(app.t("main.onlyActivity"));
 				return;
 			}
 			if (app.selectedClient == null) {
-				app.toast(app.t("main.selectClientFirst"));
+				app.error(app.t("main.selectClientFirst"));
 				return;
 			}
 			app.navigate("projects", { mode: "main" });
@@ -58,14 +58,14 @@ class MainScreen {
 		addSelection("main.activity", "edit", activityName, !isPaused, function() {
 			if (app.activeTimer != null) {
 				if (app.activeTimer.isPause) {
-					app.toast(app.t("main.pausedNoActivity"));
+					app.error(app.t("main.pausedNoActivity"));
 					return;
 				}
 				app.navigate("activities", { mode: "main" });
 				return;
 			}
 			if (app.selectedProject == null) {
-				app.toast(app.t("main.selectProjectFirst"));
+				app.error(app.t("main.selectProjectFirst"));
 				return;
 			}
 			app.navigate("activities", { mode: "main" });
@@ -130,7 +130,7 @@ class MainScreen {
 
 		grid.appendChild(Components.secondaryButton(app.t("main.startTime"), function() {
 			if (app.activeTimer == null) {
-				app.toast(app.t("main.startFirst"));
+				app.error(app.t("main.startFirst"));
 				return;
 			}
 			openStartTimeDialog(app);
@@ -138,7 +138,7 @@ class MainScreen {
 
 		grid.appendChild(Components.secondaryButton(app.t("main.tags"), function() {
 			if (app.activeTimer == null) {
-				app.toast(app.t("main.startFirst"));
+				app.error(app.t("main.startFirst"));
 				return;
 			}
 			var currentTags = app.activeTimer.tagIds.copy();
@@ -153,7 +153,7 @@ class MainScreen {
 		var pauseLabel = isPaused ? app.t("main.continue") : app.t("main.pause");
 		var pauseBtn = Components.secondaryButton(pauseLabel, function() {
 			if (app.activeTimer == null) {
-				app.toast(app.t("main.startFirst"));
+				app.error(app.t("main.startFirst"));
 				return;
 			}
 			if (app.activeTimer.isPause) {
@@ -169,7 +169,7 @@ class MainScreen {
 
 		grid.appendChild(Components.secondaryButton(app.t("main.notes"), function() {
 			if (app.activeTimer == null) {
-				app.toast(app.t("main.startFirst"));
+				app.error(app.t("main.startFirst"));
 				return;
 			}
 			openNotesDialog(app);
@@ -220,11 +220,11 @@ class MainScreen {
 
 	public static function startTimer(app:App):Void {
 		if (app.selectedClient == null || app.selectedProject == null || app.selectedActivity == null) {
-			app.toast(app.t("main.selectAll"));
+			app.error(app.t("main.selectAll"));
 			return;
 		}
 		if (!Bridge.isAvailable()) {
-			app.toast(app.t("main.noBackend"));
+			app.error(app.t("main.noBackend"));
 			return;
 		}
 		app.lastEntry = null;
@@ -284,7 +284,7 @@ class MainScreen {
 				app.toast(app.t("main.entrySaved"));
 			});
 		}).catchError(function(err) {
-			app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		});
 	}
 
@@ -294,7 +294,7 @@ class MainScreen {
 			return;
 		}
 		if (!Bridge.isAvailable()) {
-			app.toast(app.t("main.noBackend"));
+			app.error(app.t("main.noBackend"));
 			return;
 		}
 		var end = Format.nowMs();
@@ -329,10 +329,10 @@ class MainScreen {
 			Api.saveActivity({ id: null, projectId: projectId, name: "Pause" }).then(function(a) {
 				cb(a);
 			}).catchError(function(err) {
-				app.toast(app.t("settings.errorPrefix") + Std.string(err));
+				app.error(app.t("settings.errorPrefix") + Std.string(err));
 			});
 		}).catchError(function(err) {
-			app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		});
 	}
 
@@ -342,7 +342,7 @@ class MainScreen {
 			return;
 		}
 		if (!Bridge.isAvailable()) {
-			app.toast(app.t("main.noBackend"));
+			app.error(app.t("main.noBackend"));
 			return;
 		}
 		var now = Format.nowMs();
@@ -375,7 +375,7 @@ class MainScreen {
 				app.render();
 			});
 		}).catchError(function(err) {
-			app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		});
 	}
 
@@ -385,7 +385,7 @@ class MainScreen {
 			return;
 		}
 		if (!Bridge.isAvailable()) {
-			app.toast(app.t("main.noBackend"));
+			app.error(app.t("main.noBackend"));
 			return;
 		}
 		var now = Format.nowMs();
@@ -417,7 +417,7 @@ class MainScreen {
 			app.saveTimer();
 			app.render();
 		}).catchError(function(err) {
-			app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		});
 	}
 

@@ -36,12 +36,12 @@ class EntryScreen {
 		var content = Dom.div("screen-pad");
 
 		function showError(err:Dynamic):Void {
-			app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		}
 
 		function chooseClient():Void {
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			Api.listClients(app.settings.showArchive).then(function(clients) {
@@ -63,11 +63,11 @@ class EntryScreen {
 
 		function chooseProject():Void {
 			if (draft.client == null) {
-				app.toast(app.t("main.selectClientFirst"));
+				app.error(app.t("main.selectClientFirst"));
 				return;
 			}
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			var clientId = draft.client.id;
@@ -89,11 +89,11 @@ class EntryScreen {
 
 		function chooseActivity():Void {
 			if (draft.project == null) {
-				app.toast(app.t("main.selectProjectFirst"));
+				app.error(app.t("main.selectProjectFirst"));
 				return;
 			}
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			var projectId = draft.project.id;
@@ -256,7 +256,7 @@ class EntryScreen {
 					onClick: function() {
 						var ms = Format.parseDurationMs(input.value, app.settings);
 						if (ms < 0) {
-							app.toast(app.t("entry.invalidDuration"));
+							app.error(app.t("entry.invalidDuration"));
 							return;
 						}
 						if (app.entryDraft != null) {
@@ -274,18 +274,18 @@ class EntryScreen {
 			false,
 			function() {
 				if (draft.project == null) {
-					app.toast(app.t("main.selectProjectFirst"));
+					app.error(app.t("main.selectProjectFirst"));
 					return;
 				}
 				if (!Bridge.isAvailable()) {
-					app.toast(app.t("main.noBackend"));
+					app.error(app.t("main.noBackend"));
 					return;
 				}
 				var proj = draft.project;
 				Components.inputDialog(app, app.t("main.hourlyRate"), Format.rateInput(proj.hourlyRateCents, app.settings), function(text) {
 					var rate = Format.parseRateCents(text);
 					if (rate == -1) {
-						app.toast(app.t("lists.invalidRate"));
+						app.error(app.t("lists.invalidRate"));
 						return;
 					}
 					Api.saveProject({
@@ -345,15 +345,15 @@ class EntryScreen {
 
 		function save():Void {
 			if (draft.client == null || draft.project == null || draft.activity == null) {
-				app.toast(app.t("main.selectAll"));
+				app.error(app.t("main.selectAll"));
 				return;
 			}
 			if (draft.endMs < draft.startMs) {
-				app.toast(app.t("entry.invalidRange"));
+				app.error(app.t("entry.invalidRange"));
 				return;
 			}
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			var input:EntryInput = {

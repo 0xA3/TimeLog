@@ -58,6 +58,7 @@ app/
     src/
       main.rs, lib.rs         Tauri entry point, setup, window/tray events
       commands.rs             Exposed Tauri commands (AppState)
+      logger.rs               Error log writer (errors.log in data dir)
       models.rs               Rust data models
       db.rs                   SQLite storage, migrations, exports, PDF
       tray.rs                 System tray icon and menu
@@ -115,6 +116,7 @@ By default, application data is stored in:
   timelog.db        SQLite database
   exports\          Exported CSV/HTML/PDF files
   backups\          Database backup copies
+  errors.log        Timestamped error log (backend and frontend errors)
   config.json       Stores a custom data directory if configured
 ```
 

@@ -19,7 +19,7 @@ class StatisticsScreen {
 		var year = app.statsYear;
 
 		function showError(err:Dynamic):Void {
-			app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		}
 
 		function renderStats(entries:Array<Entry>):Void {

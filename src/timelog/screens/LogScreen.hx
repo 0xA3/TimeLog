@@ -29,7 +29,7 @@ class LogScreen {
 		var load:Void->Void = null;
 
 		function showError(err:Dynamic):Void {
-			app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		}
 
 		function isOverlapping(e:Entry, dayList:Array<Entry>):Bool {
@@ -116,7 +116,7 @@ class LogScreen {
 		function confirmDeleteEntry(e:Entry):Void {
 			Components.confirmDialog(app, app.t("common.delete"), app.t("log.deleteConfirm"), app.t("common.delete"), function() {
 				if (!Bridge.isAvailable()) {
-					app.toast(app.t("main.noBackend"));
+					app.error(app.t("main.noBackend"));
 					return;
 				}
 				Api.deleteEntry(e.id).then(function(_) {
@@ -128,7 +128,7 @@ class LogScreen {
 
 		function continueEntry(e:Entry):Void {
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			Api.deleteEntry(e.id).then(function(_) {
@@ -332,7 +332,7 @@ class LogScreen {
 			var message = app.t("log.deleteAllConfirm").split("{n}").join(Std.string(count));
 			Components.confirmDialog(app, app.t("log.deleteAll"), message, app.t("common.delete"), function() {
 				if (!Bridge.isAvailable()) {
-					app.toast(app.t("main.noBackend"));
+					app.error(app.t("main.noBackend"));
 					return;
 				}
 				Api.deleteEntries(ids).then(function(_) {
@@ -344,7 +344,7 @@ class LogScreen {
 
 		function triggerImport():Void {
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			var input = cast(Dom.el("input", ""), InputElement);
@@ -371,7 +371,7 @@ class LogScreen {
 						app.toast(app.t("log.imported").split("{imported}").join(Std.string(imported)).split("{skipped}").join(Std.string(skipped)));
 						load();
 					}, function(errMsg) {
-						app.toast(app.t("settings.errorPrefix") + errMsg);
+						app.error(app.t("settings.errorPrefix") + errMsg);
 					});
 				};
 				reader.readAsText(file);

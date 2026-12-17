@@ -20,7 +20,7 @@ class FilterScreen {
 		var content = Dom.div("screen-pad");
 
 		function showError(err:Dynamic):Void {
-			app.toast(app.t("settings.errorPrefix") + Std.string(err));
+			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		}
 
 		function selectedLabel(ids:Array<Int>):String {
@@ -75,7 +75,7 @@ class FilterScreen {
 
 		function chooseClients():Void {
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			Api.listClients(true).then(function(clients) {
@@ -89,7 +89,7 @@ class FilterScreen {
 
 		function chooseProjects():Void {
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			Api.listAllProjects(true).then(function(projects) {
@@ -103,7 +103,7 @@ class FilterScreen {
 
 		function chooseActivities():Void {
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			Api.listAllActivities().then(function(activities) {
@@ -117,7 +117,7 @@ class FilterScreen {
 
 		function chooseTags():Void {
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("main.noBackend"));
+				app.error(app.t("main.noBackend"));
 				return;
 			}
 			Api.listTags().then(function(tags) {

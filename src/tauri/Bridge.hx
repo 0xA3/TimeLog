@@ -16,7 +16,20 @@ class Bridge {
 		if (!available) {
 			return js.lib.Promise.reject("Tauri not available");
 		}
-		return untyped js.Syntax.code("window.__TAURI__.core.invoke")(cmd, args);
+		var promise:js.lib.Promise<T> = untyped js.Syntax.code("window.__TAURI__.core.invoke")(cmd, args);
+		return promise.catchError(function(err:Dynamic):Dynamic {
+			if (cmd != "log_error") {
+				logError(cmd + ": " + Std.string(err));
+			}
+			return js.lib.Promise.reject(err);
+		});
+	}
+
+	public static function logError(message:String):Void {
+		if (!available) return;
+		try {
+			untyped js.Syntax.code("window.__TAURI__.core.invoke({0}, { message: {1} }).catch(function() {})", "log_error", message);
+		} catch (e:Dynamic) {}
 	}
 
 	public static function isAvailable():Bool {

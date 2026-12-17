@@ -89,6 +89,7 @@ app/
       main.rs                   calls timelog_lib::run()
       lib.rs                    Tauri builder, setup, window events, command registration
       commands.rs               #[tauri::command] handlers + AppState
+      logger.rs                 appends error messages to <data_dir>/errors.log
       models.rs                 serde models (camelCase JSON)
       db.rs                     Storage, SQLite schema/migrations, exports, PDF writer
       tray.rs                   tray icon/menu, theme-based icon selection
@@ -176,8 +177,13 @@ lists/log data, `active_timer` and `selection`, but keeps the `settings` JSON.
 
 - Default base directory: `%APPDATA%\TimeLog` (obtained via Tauri
   `app.path().data_dir()?.join("TimeLog")`).
-- Layout: `timelog.db`, `exports\`, `backups\`, `config.json` (in the default
-  directory only).
+- Layout: `timelog.db`, `exports\`, `backups\`, `errors.log`, `config.json` (in
+  the default directory only). `logger.rs` writes timestamped error lines to
+  `errors.log` in the active data directory; the logger path is updated on
+  `set_data_directory`. Frontend errors are forwarded through the `log_error`
+  Tauri command and `Bridge.invoke` logs rejected commands automatically.
+  Every UI error message uses `App.error()` (or `App.logError()` for inline
+  text) so displayed errors are also written to `errors.log`.
 - Custom data directory is persisted as `{ "dataDir": "..." }` in
   `%APPDATA%\TimeLog\config.json`. `lib.rs` setup reads it, expands/validates
   paths, creates directories, and opens `Storage::open_with_config(db_path,

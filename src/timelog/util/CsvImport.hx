@@ -313,9 +313,28 @@ class CsvImport {
 		var dateTo = cell(row, ctx.iDateTo);
 		var timeTo = cell(row, ctx.iTimeTo);
 		var startMs = parseDateTime(dateFrom, timeFrom, ctx.settings.exportDateFormat);
+		if (startMs == null) {
+			ctx.skipped++;
+			done();
+			return;
+		}
 		var endMs = parseDateTime(dateTo, timeTo, ctx.settings.exportDateFormat);
+		if (endMs == null) {
+			var minsFrom = parseTimeCell(timeFrom);
+			var minsTo = parseTimeCell(timeTo);
+			if (minsFrom == null || minsTo == null) {
+				ctx.skipped++;
+				done();
+				return;
+			}
+			var d = new js.lib.Date(startMs);
+			if (minsTo < minsFrom) {
+				d.setDate(d.getDate() + 1);
+			}
+			endMs = d.getTime() + minsTo * 60000.0;
+		}
 		if (clientName == "" || projectName == "" || activityName == ""
-			|| startMs == null || endMs == null || endMs < startMs) {
+			|| endMs < startMs) {
 			ctx.skipped++;
 			done();
 			return;
@@ -381,7 +400,7 @@ class CsvImport {
 		function idx(name:String):Int {
 			return headers.indexOf(name.toLowerCase());
 		}
-		var required = ["Date from", "Time from", "Date to", "Time to", "Duration", "Pause", "Hourly rate", "Turnover", "Client", "Project", "Activity"];
+		var required = ["Date from", "Time from", "Time to", "Pause", "Hourly rate", "Client", "Project", "Activity"];
 		var missing = [for (r in required) if (idx(r) < 0) r];
 		if (missing.length > 0) {
 			onError(app.t("log.importMissing").split("{cols}").join(missing.join(", ")));

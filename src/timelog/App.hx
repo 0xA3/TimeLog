@@ -124,11 +124,11 @@ class App {
 						});
 					}
 				}).catchError(function(err) {
-					toast(t("common.saveError") + Std.string(err));
+					error(t("common.saveError") + Std.string(err));
 					render();
 				});
 			}).catchError(function(err) {
-				toast(t("common.saveError") + Std.string(err));
+				error(t("common.saveError") + Std.string(err));
 			});
 		}
 	}
@@ -361,7 +361,7 @@ class App {
 			saveSelection();
 			render();
 		}).catchError(function(err) {
-			toast(t("settings.errorPrefix") + Std.string(err));
+			error(t("settings.errorPrefix") + Std.string(err));
 		});
 	}
 
@@ -430,7 +430,7 @@ class App {
 					toast(message);
 				}
 			}).catchError(function(err) {
-				toast(t("common.saveError") + Std.string(err));
+				error(t("common.saveError") + Std.string(err));
 			});
 		} else if (message != null) {
 			toast(message);
@@ -460,7 +460,7 @@ class App {
 				onDone();
 			}
 		}).catchError(function(err) {
-			toast(t("settings.errorPrefix") + Std.string(err));
+			error(t("settings.errorPrefix") + Std.string(err));
 			if (onDone != null) {
 				onDone();
 			}
@@ -471,7 +471,7 @@ class App {
 		updateTrayMenu();
 		if (Bridge.isAvailable()) {
 			Api.clearActiveTimer().catchError(function(err) {
-				toast(t("settings.errorPrefix") + Std.string(err));
+				error(t("settings.errorPrefix") + Std.string(err));
 			});
 		}
 	}
@@ -613,6 +613,15 @@ class App {
 			}
 			toastEl = null;
 		}, 3000);
+	}
+
+	public function logError(message:String):Void {
+		Bridge.logError(message);
+	}
+
+	public function error(message:String):Void {
+		logError(message);
+		toast(message);
 	}
 
 	function build(route:Route):ScreenView {

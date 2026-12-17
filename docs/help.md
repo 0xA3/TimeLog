@@ -228,7 +228,7 @@ Opens a dialog box where the time rounding can be set for 5, 6, 10, 15 and 30 mi
 
 #### Import
 
-Opens the file browser where a CSV file for importing can be selected. After a successful test the data is entered in the log. If needed new entries for clients, projects and activities will be created. Existing entries will not be imported. Overlapping entries will be imported untested. For a successful import at least the following data columns must be present: "Date from", "Time from", "Date to", "Time to", "Duration", "Pause", "Hourly rate", "Turnover", "Client", "Project", "Activity". The columns "Notes" and "Keywords" are optional. The columns "Duration", "Pause", "Hourly rate" and "Turnover" can be without content.
+Opens the file browser where a CSV file for importing can be selected. After a successful test the data is entered in the log. If needed new entries for clients, projects and activities will be created. Existing entries will not be imported. Overlapping entries will be imported untested. For a successful import at least the following data columns must be present: "Date from", "Time from", "Time to", "Pause", "Hourly rate", "Client", "Project", "Activity". The columns "Date to", "Duration", "Turnover", "Notes" and "Keywords" are optional. If "Date to" is missing, "Date from" is used (or the following day if the end time is earlier than the start time). "Duration" and "Turnover" are calculated from the dates, times and hourly rate. The columns "Pause" and "Hourly rate" can be without content.
 
 #### Export
 

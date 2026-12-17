@@ -138,14 +138,14 @@ class SettingsScreen {
 				}
 				Components.confirmDialog(app, app.t("settings.dataDir"), app.t("settings.dataDirConfirm"), app.t("common.ok"), function() {
 					if (!Bridge.isAvailable()) {
-						app.toast(app.t("settings.tauriUnavailable"));
+						app.error(app.t("settings.tauriUnavailable"));
 						return;
 					}
 					Api.setDataDirectory(trimmed).then(function(newPath) {
 						app.reloadFromDatabase();
 						app.toast(app.t("settings.dataDirChanged") + newPath);
 					}).catchError(function(err) {
-						app.toast(app.t("settings.errorPrefix") + Std.string(err));
+						app.error(app.t("settings.errorPrefix") + Std.string(err));
 					});
 				});
 			});
@@ -156,33 +156,37 @@ class SettingsScreen {
 				dataDirPath = path;
 				dataDirValue.textContent = path;
 			}).catchError(function(err) {
-				dataDirValue.textContent = app.t("settings.errorPrefix") + Std.string(err);
+				var message = app.t("settings.errorPrefix") + Std.string(err);
+				app.logError(message);
+				dataDirValue.textContent = message;
 			});
 		} else {
-			dataDirValue.textContent = app.t("settings.tauriUnavailable");
+			var message = app.t("settings.tauriUnavailable");
+			app.logError(message);
+			dataDirValue.textContent = message;
 		}
 
 		valueRow("settings.backup", app.t("settings.backupDesc"), function() {
 			Components.inputDialog(app, app.t("settings.backupTitle"), dateStamp(), function(name) {
 				if (!Bridge.isAvailable()) {
-					app.toast(app.t("settings.tauriUnavailable"));
+					app.error(app.t("settings.tauriUnavailable"));
 					return;
 				}
 				Api.backupDatabase(name).then(function(path) {
 					app.toast(app.t("settings.backupCreated") + path);
 				}).catchError(function(err) {
-					app.toast(app.t("settings.errorPrefix") + Std.string(err));
+					app.error(app.t("settings.errorPrefix") + Std.string(err));
 				});
 			});
 		});
 		valueRow("settings.restore", app.t("settings.restoreDesc"), function() {
 			if (!Bridge.isAvailable()) {
-				app.toast(app.t("settings.tauriUnavailable"));
+				app.error(app.t("settings.tauriUnavailable"));
 				return;
 			}
 			Api.listBackups().then(function(names) {
 				if (names.length == 0) {
-					app.toast(app.t("settings.noBackups"));
+					app.error(app.t("settings.noBackups"));
 					return;
 				}
 				var items = [for (i in 0...names.length) { id: i, label: names[i] }];
@@ -193,25 +197,25 @@ class SettingsScreen {
 							app.reloadFromDatabase();
 							app.toast(app.t("settings.restored"));
 						}).catchError(function(err) {
-							app.toast(app.t("settings.errorPrefix") + Std.string(err));
+							app.error(app.t("settings.errorPrefix") + Std.string(err));
 						});
 					});
 				});
 			}).catchError(function(err) {
-				app.toast(app.t("settings.errorPrefix") + Std.string(err));
+				app.error(app.t("settings.errorPrefix") + Std.string(err));
 			});
 		});
 		valueRow("settings.reset", app.t("settings.resetDesc"), function() {
 			Components.confirmDialog(app, app.t("settings.reset"), app.t("settings.resetConfirm"), app.t("common.ok"), function() {
 				if (!Bridge.isAvailable()) {
-					app.toast(app.t("settings.tauriUnavailable"));
+					app.error(app.t("settings.tauriUnavailable"));
 					return;
 				}
 				Api.resetDatabase().then(function(_) {
 					app.reloadFromDatabase();
 					app.toast(app.t("settings.resetDone"));
 				}).catchError(function(err) {
-					app.toast(app.t("settings.errorPrefix") + Std.string(err));
+					app.error(app.t("settings.errorPrefix") + Std.string(err));
 				});
 			});
 		});

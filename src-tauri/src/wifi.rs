@@ -26,7 +26,9 @@ impl WifiServer {
                 match listener.accept() {
                     Ok((stream, _addr)) => {
                         let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-                        let _ = handle_connection(stream, &data_dir, password.as_deref());
+                        if let Err(err) = handle_connection(stream, &data_dir, password.as_deref()) {
+                            crate::logger::error(&format!("WiFi transfer request failed: {err}"));
+                        }
                     }
                     Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                         thread::sleep(Duration::from_millis(40));

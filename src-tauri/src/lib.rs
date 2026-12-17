@@ -1,6 +1,7 @@
 ﻿mod autostart;
 mod commands;
 mod db;
+mod logger;
 mod models;
 mod tray;
 mod wifi;
@@ -41,13 +42,24 @@ pub fn run() {
                     }
                 }
             }
-            std::fs::create_dir_all(&data_dir)?;
+            logger::set_log_dir(&data_dir);
+            if let Err(err) = std::fs::create_dir_all(&data_dir) {
+                logger::error(&format!("Failed to create data directory: {err}"));
+                return Err(Box::<dyn std::error::Error>::from(err));
+            }
             let db_path = data_dir.join("timelog.db");
-            let storage = db::Storage::open_with_config(&db_path, data_dir, config_path)
-                .map_err(|e| Box::<dyn std::error::Error>::from(e))?;
+            let storage = match db::Storage::open_with_config(&db_path, data_dir, config_path) {
+                Ok(storage) => storage,
+                Err(err) => {
+                    logger::error(&format!("Failed to open database: {err}"));
+                    return Err(Box::<dyn std::error::Error>::from(err));
+                }
+            };
             if let Ok(settings) = storage.get_settings() {
                 if settings.autostart {
-                    let _ = autostart::apply(true, settings.autostart_minimized);
+                    if let Err(err) = autostart::apply(true, settings.autostart_minimized) {
+                        logger::error(&format!("Failed to apply autostart: {err}"));
+                    }
                 }
             }
             let start_minimized = std::env::args().any(|arg| arg == "--minimized");
@@ -83,6 +95,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_data_directory,
             commands::set_data_directory,
+            commands::log_error,
             commands::show_main_window,
             commands::update_tray_menu,
             commands::list_clients,

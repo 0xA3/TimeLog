@@ -167,6 +167,10 @@ class Api {
 		return Bridge.invoke("clear_active_timer");
 	}
 
+	public static function logError(message:String):Promise<Dynamic> {
+		return Bridge.invoke("log_error", { message: message });
+	}
+
 	public static function getDataDirectory():Promise<String> {
 		return Bridge.invoke("get_data_directory");
 	}
