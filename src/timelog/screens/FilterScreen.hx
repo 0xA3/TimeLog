@@ -264,13 +264,13 @@ class FilterScreen {
 				icon: "more",
 				title: app.t("screen.filter"),
 				onClick: function() {
-					Components.menuSheet(app, app.t("screen.filter"), [
-						{ label: app.t("filter.ok"), onClick: applyAndBack },
-						{ label: app.t("filter.reset"), onClick: resetFilter },
-						{ label: app.t("filter.today"), onClick: setToday },
-						{ label: app.t("filter.thisWeek"), onClick: setThisWeek },
-						{ label: app.t("filter.thisMonth"), onClick: setThisMonth },
-						{ label: app.t("filter.thisYear"), onClick: setThisYear }
+					Components.topRightMenu(app, [
+						{ icon: "close", label: app.t("filter.reset"), onClick: resetFilter },
+						{ icon: "calendar_today", label: app.t("filter.today"), onClick: setToday },
+						{ icon: "calendar_week", label: app.t("filter.thisWeek"), onClick: setThisWeek },
+						{ icon: "calendar_month", label: app.t("filter.thisMonth"), onClick: setThisMonth },
+						{ icon: "calendar_year", label: app.t("filter.thisYear"), onClick: setThisYear },
+						{ icon: "help", label: app.t("menu.help"), onClick: function() app.navigate("help") }
 					]);
 				}
 			}

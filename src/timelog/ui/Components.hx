@@ -17,7 +17,8 @@ typedef ChoiceOption = {
 
 typedef MenuEntry = {
 	label:String,
-	onClick:Void->Void
+	onClick:Void->Void,
+	?icon:String
 }
 
 typedef PickItem = {
@@ -192,6 +193,42 @@ class Components {
 		});
 		for (item in items) {
 			var row = Dom.div("context-menu-item", item.label);
+			row.addEventListener("click", function(e) {
+				close();
+				item.onClick();
+			});
+			menu.appendChild(row);
+		}
+		overlay.appendChild(menu);
+		app.root.appendChild(overlay);
+	}
+
+	public static function topRightMenu(app:App, items:Array<MenuEntry>):Void {
+		closeDialogs(app);
+		var overlay = Dom.div("context-overlay");
+		var menu = Dom.div("top-right-menu");
+		var close = function() {
+			if (overlay.parentNode != null) {
+				overlay.parentNode.removeChild(overlay);
+			}
+		};
+		overlay.addEventListener("click", function(e) {
+			if (e.target == overlay) {
+				close();
+			}
+		});
+		overlay.addEventListener("contextmenu", function(e) {
+			e.preventDefault();
+			close();
+		});
+		for (item in items) {
+			var row = Dom.div("top-right-menu-item");
+			if (item.icon != null && item.icon != "") {
+				var ic = Dom.span("top-right-menu-icon");
+				ic.appendChild(Icons.node(item.icon));
+				row.appendChild(ic);
+			}
+			row.appendChild(Dom.span("top-right-menu-label", item.label));
 			row.addEventListener("click", function(e) {
 				close();
 				item.onClick();

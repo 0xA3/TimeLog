@@ -429,6 +429,39 @@ class Theme {
 			white-space: nowrap;
 		}
 		.context-menu-item:hover { background: rgba(127,127,127,.12); }
+		.top-right-menu {
+			position: fixed;
+			top: 8px;
+			right: 8px;
+			background: var(--surface);
+			color: var(--text);
+			border-radius: 2px;
+			box-shadow: 0 3px 10px rgba(0,0,0,.35);
+			padding: 4px 0;
+			min-width: 220px;
+			max-width: 80vw;
+			max-height: calc(100vh - 16px);
+			overflow-y: auto;
+			z-index: 121;
+		}
+		.top-right-menu-item {
+			display: flex;
+			align-items: center;
+			gap: 14px;
+			padding: 10px 24px 10px 16px;
+			font-size: 19px;
+			cursor: pointer;
+			white-space: nowrap;
+		}
+		.top-right-menu-item:hover { background: rgba(127,127,127,.12); }
+		.top-right-menu-icon {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			color: var(--text-secondary);
+			flex: 0 0 auto;
+		}
+		.top-right-menu-icon svg { width: 26px; height: 26px; }
 		.menu-item {
 			padding: 14px 8px;
 			font-size: 16px;
@@ -749,8 +782,15 @@ class Theme {
 			opacity: .9;
 		}
 		.footer-arrow svg { width: 22px; height: 22px; }
-		.entry-box.with-icon { gap: 8px; font-size: 15px; }
-		.entry-box .icon svg { width: 24px; height: 24px; }
+		.entry-box.with-icon {
+			gap: 14px;
+			font-size: 17px;
+			justify-content: flex-start;
+			padding-left: 14px;
+		}
+		.entry-box .icon { flex: 0 0 auto; }
+		.entry-box .icon svg { width: 28px; height: 28px; }
+		.entry-box.with-icon .icon svg { width: 34px; height: 34px; }
 		.picker-list { max-height: 50vh; overflow-y: auto; }
 		.file-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 		.file-row-sub { font-size: 12px; color: var(--text-secondary); }

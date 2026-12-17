@@ -389,14 +389,15 @@ class LogScreen {
 				icon: "more",
 				title: app.t("screen.log"),
 				onClick: function() {
-					Components.menuSheet(app, app.t("screen.log"), [
-						{ label: app.t("log.filter"), onClick: function() app.navigate("filter") },
-						{ label: app.t("log.statistics"), onClick: function() app.navigate("statistics") },
-						{ label: app.t("log.sort"), onClick: sortDialog },
-						{ label: app.t("log.round"), onClick: roundDialog },
-						{ label: app.t("log.import"), onClick: triggerImport },
-						{ label: app.t("log.export"), onClick: function() app.navigate("export") },
-						{ label: app.t("log.deleteAll"), onClick: deleteAllDisplayed }
+					Components.topRightMenu(app, [
+						{ icon: "filter", label: app.t("log.filter"), onClick: function() app.navigate("filter") },
+						{ icon: "statistics", label: app.t("log.statistics"), onClick: function() app.navigate("statistics") },
+						{ icon: "sort", label: app.t("log.sort"), onClick: sortDialog },
+						{ icon: "round", label: app.t("log.round"), onClick: roundDialog },
+						{ icon: "import", label: app.t("log.import"), onClick: triggerImport },
+						{ icon: "export", label: app.t("log.export"), onClick: function() app.navigate("export") },
+						{ icon: "close", label: app.t("log.deleteAll"), onClick: deleteAllDisplayed },
+						{ icon: "help", label: app.t("menu.help"), onClick: function() app.navigate("help") }
 					]);
 				}
 			}

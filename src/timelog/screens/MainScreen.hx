@@ -196,11 +196,12 @@ class MainScreen {
 				icon: "more",
 				title: app.t("menu.settings"),
 				onClick: function() {
-					Components.menuSheet(app, null, [
-						{ label: app.t("menu.settings"), onClick: function() app.navigate("settings") },
-						{ label: app.t("menu.fileManager"), onClick: function() app.navigate("files") },
-						{ label: app.t("menu.wifiTransfer"), onClick: function() app.navigate("wifi") },
+					Components.topRightMenu(app, [
+						{ icon: "settings", label: app.t("menu.settings"), onClick: function() app.navigate("settings") },
+						{ icon: "folder", label: app.t("menu.fileManager"), onClick: function() app.navigate("files") },
+						{ icon: "wifi", label: app.t("menu.wifiTransfer"), onClick: function() app.navigate("wifi") },
 						{
+							icon: "info",
 							label: app.t("menu.info"),
 							onClick: function() {
 								var body = Dom.div(null, app.t("menu.infoText") + "\n\n" + app.t("menu.versionHistory") + ":\n" + app.t("menu.versionHistoryText"));
@@ -209,7 +210,8 @@ class MainScreen {
 									{ label: app.t("common.ok"), onClick: function() {} }
 								]);
 							}
-						}
+						},
+						{ icon: "help", label: app.t("menu.help"), onClick: function() app.navigate("help") }
 					]);
 				}
 			}
