@@ -11,9 +11,9 @@ pub const TRAY_ID: &str = "main-tray";
 const TRAY_LIGHT_ICON: &[u8] = include_bytes!("../icons/tray-light.png");
 const TRAY_DARK_ICON: &[u8] = include_bytes!("../icons/tray-dark.png");
 const TRAY_LIGHT_RECORDING_ICON: &[u8] =
-    include_bytes!("../icons/T_icon_white_on_black_recording.png");
+    include_bytes!("../icons/tray-light-recording.png");
 const TRAY_DARK_RECORDING_ICON: &[u8] =
-    include_bytes!("../icons/T_icon_black_on_white_recording.png");
+    include_bytes!("../icons/tray-dark-recording.png");
 
 fn is_recording_status(status: &str) -> bool {
     status == "running" || status == "paused"

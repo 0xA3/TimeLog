@@ -308,7 +308,7 @@ lists/log data, `active_timer` and `selection`, but keeps the `settings` JSON.
   - Tray icons (32×32, embedded with `include_bytes!`):
     `tray-light.png` (white T on black) for light mode,
     `tray-dark.png` (black T on white) for dark mode,
-    `T_icon_white_on_black_recording.png` / `T_icon_black_on_white_recording.png`
+    `tray-light-recording.png` / `tray-dark-recording.png`
     (red dot) while `timerStatus` is `running` or `paused`. Icon updates on
     menu refresh and `WindowEvent::ThemeChanged`.
   - Main window close (`CloseRequested`) is intercepted: hides to tray instead

@@ -2,15 +2,3 @@ node_modules/
 dist/app.js
 dist/app.js.map
 target
-*.icns
-*.ico
-*.jpeg
-*.jpg
-*.mp3
-*.mp4
-*.ogg
-*.png
-*.webm
-*.webp
-*.rpy
-*.ttf
