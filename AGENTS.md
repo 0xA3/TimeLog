@@ -51,7 +51,7 @@ Important build details:
   output in `app/target` (not `src-tauri/target`).
 - `src-tauri/build.rs` emits `rerun-if-changed` for icons and `tauri.conf.json`
   so icon/config changes are re-embedded on the next Cargo build.
-- Required Haxe library: `haxelib install xa3.format`.
+- Required Haxe libraries: `haxelib install xa3.format`, `haxelib install xa3.csv`.
 - `haxe build.hxml` embeds `docs/help.md` as resource `help` for the Help screen.
 - If Cargo fails with "Access is denied" while replacing `TimeLog.exe`, a
   running `TimeLog.exe` process is locking it; stop it and rebuild.

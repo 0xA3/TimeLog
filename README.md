@@ -71,9 +71,10 @@ project folder under `screenshots_documentation/`.
 ## Prerequisites
 
 - **Haxe** 4.3 or newer with `haxelib`
-- Required Haxe library:
+- Required Haxe libraries:
   ```powershell
   haxelib install xa3.format
+  haxelib install xa3.csv
   ```
 - **Rust** toolchain (stable, `cargo`, `rustc`)
 - **Windows**: MSVC build tools and WebView2 runtime (included with Windows 10/11)

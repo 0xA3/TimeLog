@@ -1,4 +1,5 @@
 -lib xa3.format
+-lib xa3.csv
 -cp src
 -D analyzer-optimize
 -D js-es=6

@@ -8,11 +8,13 @@ import timelog.model.Models.Entry;
 import timelog.model.Models.Project;
 import timelog.model.Models.Settings;
 import timelog.model.Models.Tag;
+import xa3.Csv;
 using StringTools;
 
 typedef ImportCtx = {
 	var app:App;
 	var settings:Settings;
+	var columnNames:Array<String>;
 	var iDateFrom:Int;
 	var iTimeFrom:Int;
 	var iDateTo:Int;
@@ -35,87 +37,16 @@ typedef ImportCtx = {
 
 class CsvImport {
 
-	public static function parseCsv(text:String):Array<Array<String>> {
-		if (text != null && text.length > 0 && text.charCodeAt(0) == 0xFEFF) {
-			text = text.substr(1);
-		}
-		var rows:Array<Array<String>> = [];
-		var row:Array<String> = [];
-		var field = new StringBuf();
-		var inQuotes = false;
-		var i = 0;
-		while (i < text.length) {
-			var c = text.charAt(i);
-			if (inQuotes) {
-				if (c == '"') {
-					if (i + 1 < text.length && text.charAt(i + 1) == '"') {
-						field.add('"');
-						i += 2;
-						continue;
-					}
-					inQuotes = false;
-					i++;
-					continue;
-				}
-				field.add(c);
-				i++;
-				continue;
-			}
-			if (c == '"') {
-				inQuotes = true;
-				i++;
-				continue;
-			}
-			if (c == ",") {
-				row.push(field.toString());
-				field = new StringBuf();
-				i++;
-				continue;
-			}
-			if (c == "\r") {
-				if (i + 1 < text.length && text.charAt(i + 1) == "\n") {
-					i++;
-				}
-				row.push(field.toString());
-				field = new StringBuf();
-				rows.push(row);
-				row = [];
-				i++;
-				continue;
-			}
-			if (c == "\n") {
-				row.push(field.toString());
-				field = new StringBuf();
-				rows.push(row);
-				row = [];
-				i++;
-				continue;
-			}
-			field.add(c);
-			i++;
-		}
-		if (field.toString().length > 0 || row.length > 0) {
-			row.push(field.toString());
-			rows.push(row);
-		}
-		return rows;
-	}
-
 	static function norm(s:String):String {
 		return s == null ? "" : s.trim().toLowerCase();
 	}
 
-	static function cell(row:Array<String>, index:Int):String {
-		return (index >= 0 && index < row.length) ? row[index].trim() : "";
-	}
-
-	static function isBlankRow(row:Array<String>):Bool {
-		for (c in row) {
-			if (c.trim() != "") {
-				return false;
-			}
+	static function cell(ctx:ImportCtx, row:Map<String, String>, index:Int):String {
+		if (index < 0 || index >= ctx.columnNames.length) {
+			return "";
 		}
-		return true;
+		var v = row.get(ctx.columnNames[index]);
+		return v == null ? "" : v.trim();
 	}
 
 	static function parseDateCell(s:String, pattern:String):Null<Float> {
@@ -129,6 +60,11 @@ class CsvImport {
 		var dParts = trimmed.split(sep);
 		if (dParts.length != 3) {
 			return null;
+		}
+		var firstTok = pParts.length > 0 ? pParts[0].toLowerCase() : "";
+		var firstVal = Std.parseInt(dParts[0].trim());
+		if (firstVal != null && firstVal >= 1000 && firstVal <= 9999) {
+			pParts = ["yyyy", "mm", "dd"];
 		}
 		var y:Null<Int> = null;
 		var mo:Null<Int> = null;
@@ -304,14 +240,14 @@ class CsvImport {
 		}).catchError(onErr);
 	}
 
-	static function processRow(ctx:ImportCtx, row:Array<String>, done:Void->Void, onErr:Dynamic->Void):Void {
-		var clientName = cell(row, ctx.iClient);
-		var projectName = cell(row, ctx.iProject);
-		var activityName = cell(row, ctx.iActivity);
-		var dateFrom = cell(row, ctx.iDateFrom);
-		var timeFrom = cell(row, ctx.iTimeFrom);
-		var dateTo = cell(row, ctx.iDateTo);
-		var timeTo = cell(row, ctx.iTimeTo);
+	static function processRow(ctx:ImportCtx, row:Map<String, String>, done:Void->Void, onErr:Dynamic->Void):Void {
+		var clientName = cell(ctx, row, ctx.iClient);
+		var projectName = cell(ctx, row, ctx.iProject);
+		var activityName = cell(ctx, row, ctx.iActivity);
+		var dateFrom = cell(ctx, row, ctx.iDateFrom);
+		var timeFrom = cell(ctx, row, ctx.iTimeFrom);
+		var dateTo = cell(ctx, row, ctx.iDateTo);
+		var timeTo = cell(ctx, row, ctx.iTimeTo);
 		var startMs = parseDateTime(dateFrom, timeFrom, ctx.settings.exportDateFormat);
 		if (startMs == null) {
 			ctx.skipped++;
@@ -331,7 +267,8 @@ class CsvImport {
 			if (minsTo < minsFrom) {
 				d.setDate(d.getDate() + 1);
 			}
-			endMs = d.getTime() + minsTo * 60000.0;
+			var midnight = new js.lib.Date(d.getFullYear(), d.getMonth(), d.getDate());
+			endMs = midnight.getTime() + minsTo * 60000.0;
 		}
 		if (clientName == "" || projectName == "" || activityName == ""
 			|| endMs < startMs) {
@@ -341,10 +278,10 @@ class CsvImport {
 		}
 		var start:Float = startMs;
 		var end:Float = endMs;
-		var notes = cell(row, ctx.iNotes);
-		var keywords = cell(row, ctx.iKeywords);
-		var isPause = isTruthy(cell(row, ctx.iPause)) || activityName.toLowerCase() == "pause";
-		var rateCents = Format.parseRateCents(cell(row, ctx.iHourlyRate));
+		var notes = cell(ctx, row, ctx.iNotes);
+		var keywords = cell(ctx, row, ctx.iKeywords);
+		var isPause = isTruthy(cell(ctx, row, ctx.iPause)) || activityName.toLowerCase() == "pause";
+		var rateCents = Format.parseRateCents(cell(ctx, row, ctx.iHourlyRate));
 		if (rateCents == -1) {
 			rateCents = null;
 		}
@@ -391,12 +328,21 @@ class CsvImport {
 	}
 
 	public static function importCsv(app:App, text:String, onDone:Int->Int->Void, onError:String->Void):Void {
-		var rows = parseCsv(text);
-		if (rows.length == 0) {
+		if (text != null && text.length > 0 && text.charCodeAt(0) == 0xFEFF) {
+			text = text.substr(1);
+		}
+		var csv:Csv = null;
+		try {
+			csv = Csv.fromString("import", text + "\u0000");
+		} catch (e:Dynamic) {
+			onError(app.t("settings.errorPrefix") + Std.string(e));
+			return;
+		}
+		if (csv.columnNames.length == 0) {
 			onError(app.t("log.importEmpty"));
 			return;
 		}
-		var headers = [for (h in rows[0]) norm(h)];
+		var headers = [for (h in csv.columnNames) norm(h)];
 		function idx(name:String):Int {
 			return headers.indexOf(name.toLowerCase());
 		}
@@ -406,7 +352,7 @@ class CsvImport {
 			onError(app.t("log.importMissing").split("{cols}").join(missing.join(", ")));
 			return;
 		}
-		if (rows.length == 1) {
+		if (csv.lines.length == 0) {
 			onDone(0, 0);
 			return;
 		}
@@ -414,6 +360,7 @@ class CsvImport {
 		var ctx:ImportCtx = {
 			app: app,
 			settings: app.settings,
+			columnNames: csv.columnNames,
 			iDateFrom: idx("Date from"),
 			iTimeFrom: idx("Time from"),
 			iDateTo: idx("Date to"),
@@ -450,17 +397,14 @@ class CsvImport {
 			if (pending > 0 || failed) {
 				return;
 			}
-			var rowIndex = 1;
+			var rowIndex = 0;
 			var next:Void->Void = null;
 			next = function():Void {
-				while (rowIndex < rows.length && isBlankRow(rows[rowIndex])) {
-					rowIndex++;
-				}
-				if (rowIndex >= rows.length) {
+				if (rowIndex >= csv.lines.length) {
 					onDone(ctx.imported, ctx.skipped);
 					return;
 				}
-				var row = rows[rowIndex];
+				var row = csv.lines[rowIndex];
 				rowIndex++;
 				processRow(ctx, row, next, function(err) {
 					ctx.skipped++;
