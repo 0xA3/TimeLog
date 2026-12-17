@@ -1,4 +1,5 @@
-﻿mod commands;
+﻿mod autostart;
+mod commands;
 mod db;
 mod models;
 mod tray;
@@ -39,6 +40,12 @@ pub fn run() {
             let db_path = data_dir.join("timelog.db");
             let storage = db::Storage::open_with_config(&db_path, data_dir, config_path)
                 .map_err(|e| Box::<dyn std::error::Error>::from(e))?;
+            if let Ok(settings) = storage.get_settings() {
+                if settings.autostart {
+                    let _ = autostart::apply(true, settings.autostart_minimized);
+                }
+            }
+            let start_minimized = std::env::args().any(|arg| arg == "--minimized");
             let initial_tray = models::TrayState::default();
             app.manage(AppState {
                 storage: Mutex::new(storage),
@@ -47,6 +54,12 @@ pub fn run() {
             });
             tray::create_tray(app.handle(), &initial_tray)?;
             if let Some(window) = app.get_webview_window("main") {
+                if start_minimized {
+                    let _ = window.hide();
+                } else {
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
                 let w = window.clone();
                 let handle = app.handle().clone();
                 window.on_window_event(move |event| match event {
@@ -111,6 +124,15 @@ pub fn run() {
             commands::restore_database,
             commands::reset_database
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running XA3 TimeLog");
+        .build(tauri::generate_context!())
+        .expect("error while building XA3 TimeLog")
+        .run(|app_handle, event| {
+            if let tauri::RunEvent::Ready = event {
+                if std::env::args().any(|arg| arg == "--minimized") {
+                    if let Some(window) = app_handle.get_webview_window("main") {
+                        let _ = window.hide();
+                    }
+                }
+            }
+        });
 }

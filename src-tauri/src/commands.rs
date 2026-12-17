@@ -178,8 +178,12 @@ pub fn get_settings(state: State<'_, AppState>) -> Result<Settings, String> {
 
 #[tauri::command]
 pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> Result<Settings, String> {
-    let storage = state.storage.lock().map_err(lock_err)?;
-    storage.save_settings(settings)
+    let saved = {
+        let storage = state.storage.lock().map_err(lock_err)?;
+        storage.save_settings(settings)?
+    };
+    crate::autostart::apply(saved.autostart, saved.autostart_minimized)?;
+    Ok(saved)
 }
 
 #[tauri::command]

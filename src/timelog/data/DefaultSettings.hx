@@ -9,6 +9,8 @@ class DefaultSettings {
 			background: "light",
 			buttonColor: "blue",
 			language: "default",
+			autostart: false,
+			autostartMinimized: false,
 			recordingBelowTwoMinutes: "ask",
 			timeCorrection: "ask",
 			showArchive: false,

@@ -126,6 +126,8 @@ typedef Settings = {
 	var background:String;
 	var buttonColor:String;
 	var language:String;
+	var autostart:Bool;
+	var autostartMinimized:Bool;
 	var recordingBelowTwoMinutes:String;
 	var timeCorrection:String;
 	var showArchive:Bool;

@@ -75,6 +75,8 @@ class SettingsScreen {
 		choiceRow("settings.background", app.settings.background, opts(["light", "dark", "system"]), function(v) setField("background", v));
 		choiceRow("settings.buttonColor", app.settings.buttonColor, opts(["blue", "red", "gray"]), function(v) setField("buttonColor", v));
 		choiceRow("settings.language", app.settings.language, opts(["default", "de", "en"]), function(v) setField("language", v));
+		toggleRow("settings.autostart", "settings.autostartDesc", app.settings.autostart, function(v) setField("autostart", v));
+		toggleRow("settings.autostartMinimized", "settings.autostartMinimizedDesc", app.settings.autostartMinimized, function(v) setField("autostartMinimized", v));
 		choiceRow("settings.recordingBelow2Min", app.settings.recordingBelowTwoMinutes, opts(["ask", "enter", "ignore"]), function(v) setField("recordingBelowTwoMinutes", v));
 		choiceRow("settings.timeCorrection", app.settings.timeCorrection, opts(["ask", "adapt", "ignore"]), function(v) setField("timeCorrection", v));
 
