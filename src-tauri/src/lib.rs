@@ -5,6 +5,7 @@ mod tray;
 mod wifi;
 
 use commands::AppState;
+use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::Manager;
 
@@ -12,12 +13,32 @@ use tauri::Manager;
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            let data_dir = app.path().app_data_dir()?;
+            let roaming = app.path().data_dir()?;
+            let default_data_dir = roaming.join("TimeLog");
+            let config_path = default_data_dir.join("config.json");
+            let configured_dir = std::fs::read_to_string(&config_path)
+                .ok()
+                .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+                .and_then(|value| {
+                    value
+                        .get("dataDir")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.trim().trim_matches('"').to_string())
+                })
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from);
+            let data_dir = configured_dir.unwrap_or_else(|| default_data_dir.clone());
+            if data_dir == default_data_dir && !default_data_dir.join("timelog.db").exists() {
+                if let Ok(old_app_data) = app.path().app_data_dir() {
+                    if old_app_data != default_data_dir && old_app_data.join("timelog.db").exists() {
+                        let _ = db::migrate_legacy_data(&old_app_data, &default_data_dir);
+                    }
+                }
+            }
             std::fs::create_dir_all(&data_dir)?;
             let db_path = data_dir.join("timelog.db");
-            let storage = db::Storage::open(&db_path).map_err(|e| {
-                Box::<dyn std::error::Error>::from(e)
-            })?;
+            let storage = db::Storage::open_with_config(&db_path, data_dir, config_path)
+                .map_err(|e| Box::<dyn std::error::Error>::from(e))?;
             let initial_tray = models::TrayState::default();
             app.manage(AppState {
                 storage: Mutex::new(storage),
@@ -27,16 +48,23 @@ pub fn run() {
             tray::create_tray(app.handle(), &initial_tray)?;
             if let Some(window) = app.get_webview_window("main") {
                 let w = window.clone();
-                window.on_window_event(move |event| {
-                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let handle = app.handle().clone();
+                window.on_window_event(move |event| match event {
+                    tauri::WindowEvent::CloseRequested { api, .. } => {
                         api.prevent_close();
                         let _ = w.hide();
                     }
+                    tauri::WindowEvent::ThemeChanged(theme) => {
+                        tray::update_tray_theme_icon(&handle, *theme);
+                    }
+                    _ => {}
                 });
             }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::get_data_directory,
+            commands::set_data_directory,
             commands::show_main_window,
             commands::update_tray_menu,
             commands::list_clients,

@@ -1,6 +1,7 @@
 use crate::db::Storage;
 use crate::models::*;
 use crate::wifi::{local_ip, WifiServer};
+use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::State;
 
@@ -215,6 +216,56 @@ pub fn save_selection(
 ) -> Result<Selection, String> {
     let storage = state.storage.lock().map_err(lock_err)?;
     storage.save_selection(selection)
+}
+
+fn expand_env_vars(input: &str) -> String {
+    let chars: Vec<char> = input.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == '%' {
+            if let Some(end) = (i + 1..chars.len()).find(|&j| chars[j] == '%') {
+                if end > i + 1 {
+                    let name: String = chars[i + 1..end].iter().collect();
+                    if let Ok(value) = std::env::var(&name) {
+                        out.push_str(&value);
+                        i = end + 1;
+                        continue;
+                    }
+                }
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
+}
+
+#[tauri::command]
+pub fn get_data_directory(state: State<'_, AppState>) -> Result<String, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    Ok(storage.data_dir_string())
+}
+
+#[tauri::command]
+pub fn set_data_directory(state: State<'_, AppState>, path: String) -> Result<String, String> {
+    let trimmed = path.trim().trim_matches('"');
+    if trimmed.is_empty() {
+        return Err("Directory path must not be empty".to_string());
+    }
+    let expanded = expand_env_vars(trimmed);
+    let new_path = PathBuf::from(expanded);
+    if !new_path.is_absolute() {
+        return Err("Please enter an absolute directory path".to_string());
+    }
+    {
+        let mut wifi = state.wifi.lock().map_err(lock_err)?;
+        if let Some(existing) = wifi.take() {
+            existing.stop();
+        }
+    }
+    let mut storage = state.storage.lock().map_err(lock_err)?;
+    storage.relocate_data_directory(&new_path)
 }
 
 #[tauri::command]

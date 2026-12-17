@@ -19,17 +19,17 @@ class Theme {
 
 	public static inline var CSS = '
 		:root {
-			--appbar: #2f6690;
-			--panel: #2f5f8a;
+			--appbar: #325F83;
+			--panel: #325F83;
 			--bg: #fafafa;
 			--surface: #ffffff;
 			--text: #212121;
 			--text-secondary: #5f6368;
 			--divider: #d6d9dd;
-			--list-divider: #2f6690;
-			--btn-bg: #4a8fc4;
+			--list-divider: #325F83;
+			--btn-bg: #4583B5;
 			--btn-text: #ffffff;
-			--btn2-bg: #d6d6d6;
+			--btn2-bg: #CCCCCC;
 			--btn2-text: #5a5a5a;
 			--selected: #cfe0f1;
 			--accent: #2f7bb5;

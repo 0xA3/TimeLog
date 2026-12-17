@@ -12,6 +12,7 @@ const SELECTION_KEY: &str = "selection";
 pub struct Storage {
     conn: Connection,
     data_dir: PathBuf,
+    config_path: PathBuf,
 }
 
 fn now_ms() -> i64 {
@@ -21,29 +22,85 @@ fn now_ms() -> i64 {
         .unwrap_or(0)
 }
 
+fn copy_dir_missing(src: &Path, dst: &Path) -> Result<(), String> {
+    if !src.is_dir() {
+        return Ok(());
+    }
+    fs::create_dir_all(dst).map_err(|e| e.to_string())?;
+    for entry in fs::read_dir(src).map_err(|e| e.to_string())? {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let from = entry.path();
+        let to = dst.join(entry.file_name());
+        if from.is_dir() {
+            copy_dir_missing(&from, &to)?;
+        } else if from.is_file() && !to.exists() {
+            fs::copy(&from, &to).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+/// Copies database, exports and backups from a legacy data directory if the
+/// target directory does not contain a database yet.
+pub fn migrate_legacy_data(old_dir: &Path, new_dir: &Path) -> Result<(), String> {
+    if !old_dir.is_dir() {
+        return Ok(());
+    }
+    fs::create_dir_all(new_dir).map_err(|e| e.to_string())?;
+    let old_db = old_dir.join("timelog.db");
+    let new_db = new_dir.join("timelog.db");
+    if old_db.exists() && !new_db.exists() {
+        let mut dst = Connection::open(&new_db).map_err(|e| e.to_string())?;
+        let src = Connection::open(&old_db).map_err(|e| e.to_string())?;
+        {
+            let backup = rusqlite::backup::Backup::new(&src, &mut dst)
+                .map_err(|e| e.to_string())?;
+            backup
+                .run_to_completion(100, Duration::from_millis(0), None)
+                .map_err(|e| e.to_string())?;
+        }
+        copy_dir_missing(&old_dir.join("exports"), &new_dir.join("exports"))?;
+        copy_dir_missing(&old_dir.join("backups"), &new_dir.join("backups"))?;
+    }
+    Ok(())
+}
+
 fn map_row_bool(v: i64) -> bool {
     v != 0
 }
 
 impl Storage {
+    #[cfg(test)]
     pub fn open(path: &Path) -> Result<Self, String> {
+        let data_dir = path
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| PathBuf::from("."));
+        let config_path = data_dir.join("config.json");
+        Self::open_with_config(path, data_dir, config_path)
+    }
+
+    pub fn open_with_config(
+        path: &Path,
+        data_dir: PathBuf,
+        config_path: PathBuf,
+    ) -> Result<Self, String> {
         if let Some(parent) = path.parent() {
             if !parent.as_os_str().is_empty() {
                 fs::create_dir_all(parent).map_err(|e| e.to_string())?;
             }
         }
+        fs::create_dir_all(&data_dir).map_err(|e| e.to_string())?;
+        fs::create_dir_all(data_dir.join("exports")).map_err(|e| e.to_string())?;
+        fs::create_dir_all(data_dir.join("backups")).map_err(|e| e.to_string())?;
         let conn = Connection::open(path).map_err(|e| e.to_string())?;
-        let data_dir = path
-            .parent()
-            .map(|p| p.to_path_buf())
-            .unwrap_or_else(|| PathBuf::from("."));
-        let storage = Self { conn, data_dir };
+        let storage = Self {
+            conn,
+            data_dir,
+            config_path,
+        };
         storage.init()?;
         Ok(storage)
-    }
-
-    pub fn data_dir(&self) -> PathBuf {
-        self.data_dir.clone()
     }
 
     #[cfg(test)]
@@ -52,9 +109,67 @@ impl Storage {
         let storage = Self {
             conn,
             data_dir: data_dir.to_path_buf(),
+            config_path: data_dir.join("config.json"),
         };
         storage.init()?;
         Ok(storage)
+    }
+
+    pub fn data_dir(&self) -> PathBuf {
+        self.data_dir.clone()
+    }
+
+    pub fn data_dir_string(&self) -> String {
+        self.data_dir.to_string_lossy().to_string()
+    }
+
+    pub fn relocate_data_directory(&mut self, new_dir: &Path) -> Result<String, String> {
+        if new_dir == self.data_dir {
+            return Ok(self.data_dir_string());
+        }
+        fs::create_dir_all(new_dir).map_err(|e| e.to_string())?;
+        fs::create_dir_all(new_dir.join("exports")).map_err(|e| e.to_string())?;
+        fs::create_dir_all(new_dir.join("backups")).map_err(|e| e.to_string())?;
+        let new_db_path = new_dir.join("timelog.db");
+        if !new_db_path.exists() {
+            let mut dst = Connection::open(&new_db_path).map_err(|e| e.to_string())?;
+            {
+                let backup = rusqlite::backup::Backup::new(&self.conn, &mut dst)
+                    .map_err(|e| e.to_string())?;
+                backup
+                    .run_to_completion(100, Duration::from_millis(0), None)
+                    .map_err(|e| e.to_string())?;
+            }
+            copy_dir_missing(&self.data_dir.join("exports"), &new_dir.join("exports"))?;
+            copy_dir_missing(&self.data_dir.join("backups"), &new_dir.join("backups"))?;
+        }
+        let new_conn = Connection::open(&new_db_path).map_err(|e| e.to_string())?;
+        let old_conn = std::mem::replace(&mut self.conn, new_conn);
+        let old_dir = std::mem::replace(&mut self.data_dir, new_dir.to_path_buf());
+        if let Err(err) = self.init() {
+            self.conn = old_conn;
+            self.data_dir = old_dir;
+            return Err(err);
+        }
+        drop(old_conn);
+        self.write_config()?;
+        Ok(self.data_dir_string())
+    }
+
+    fn write_config(&self) -> Result<(), String> {
+        if let Some(parent) = self.config_path.parent() {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            }
+        }
+        let config = serde_json::json!({
+            "dataDir": self.data_dir.to_string_lossy()
+        });
+        fs::write(
+            &self.config_path,
+            serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())
     }
 
     fn init(&self) -> Result<(), String> {
@@ -1716,7 +1831,7 @@ mod tests {
             .unwrap();
         assert_eq!(entry.notes, "first");
         assert_eq!(entry.client_name, "Is3d");
-        assert_eq!(entry.project_name, "TimeLog");
+        assert_eq!(entry.project_name, "XA3 TimeLog");
         assert_eq!(entry.activity_name, "Vorbereitung");
         assert_eq!(entry.hourly_rate_cents, Some(8550));
         assert_eq!(entry.tags.len(), 2);
@@ -2086,6 +2201,35 @@ mod tests {
         );
         storage.delete_data_file("export", "renamed.csv").unwrap();
         assert!(storage.delete_data_file("backup", "out.pdf").is_err());
+        fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn relocates_data_directory() {
+        let dir = temp_dir("relocate");
+        let old_dir = dir.join("old");
+        let new_dir = dir.join("new");
+        fs::create_dir_all(&old_dir).unwrap();
+        let mut storage = Storage::open(&old_dir.join("timelog.db")).unwrap();
+        let (client, project, activity) = seed_project(&storage);
+        let _ = (client, project, activity);
+        storage.save_export("sample.csv", "a,b\n1,2\n").unwrap();
+        storage.backup_database("sample-backup.db").unwrap();
+
+        let new_path = storage.relocate_data_directory(&new_dir).unwrap();
+        assert_eq!(PathBuf::from(new_path), new_dir);
+        assert_eq!(storage.data_dir(), new_dir);
+        assert!(new_dir.join("timelog.db").exists());
+        assert!(new_dir.join("exports").join("sample.csv").exists());
+        assert!(new_dir.join("backups").join("sample-backup.db").exists());
+        assert_eq!(storage.list_clients(true).unwrap().len(), 1);
+        assert_eq!(
+            storage.read_data_file("export", "sample.csv").unwrap(),
+            "a,b\n1,2\n"
+        );
+        let config = fs::read_to_string(old_dir.join("config.json")).unwrap();
+        assert!(config.contains("dataDir"));
+        assert!(config.contains("new"));
         fs::remove_dir_all(dir).ok();
     }
 

@@ -167,6 +167,14 @@ class Api {
 		return Bridge.invoke("clear_active_timer");
 	}
 
+	public static function getDataDirectory():Promise<String> {
+		return Bridge.invoke("get_data_directory");
+	}
+
+	public static function setDataDirectory(path:String):Promise<String> {
+		return Bridge.invoke("set_data_directory", { path: path });
+	}
+
 	public static function showMainWindow():Promise<Dynamic> {
 		return Bridge.invoke("show_main_window");
 	}

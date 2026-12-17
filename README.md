@@ -108,14 +108,17 @@ cargo build --release --manifest-path src-tauri/Cargo.toml
 
 ## Data Storage
 
-Application data is stored in the Tauri app data directory:
+By default, application data is stored in:
 
 ```text
-%APPDATA%\com.timelog.app\
+%APPDATA%\TimeLog\
   timelog.db        SQLite database
   exports\          Exported CSV/HTML/PDF files
   backups\          Database backup copies
+  config.json       Stores a custom data directory if configured
 ```
+
+The data directory can be changed in **Settings → Database → Data directory**. The setting applies to the database, exports and backups together. When switching to a new directory, existing data is copied there if the target does not already contain a database; `config.json` is kept in the default `%APPDATA%\TimeLog` directory so the chosen location is remembered on startup (environment variables such as `%APPDATA%` are expanded).
 
 The SQLite schema is versioned and migrations run automatically on startup (including the v1-to-v2 shared-activities migration).
 

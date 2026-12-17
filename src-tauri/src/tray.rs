@@ -1,10 +1,36 @@
 use crate::models::TrayState;
 use serde_json::json;
+use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, Wry};
+use tauri::{AppHandle, Emitter, Manager, Theme, Wry};
 
 pub const TRAY_ID: &str = "main-tray";
+
+const TRAY_LIGHT_ICON: &[u8] = include_bytes!("../icons/tray-light.png");
+const TRAY_DARK_ICON: &[u8] = include_bytes!("../icons/tray-dark.png");
+
+fn tray_icon_for_theme(theme: Theme) -> tauri::Result<Image<'static>> {
+    let bytes = match theme {
+        Theme::Dark => TRAY_DARK_ICON,
+        _ => TRAY_LIGHT_ICON,
+    };
+    Image::from_bytes(bytes)
+}
+
+fn current_theme(app: &AppHandle) -> Theme {
+    app.get_webview_window("main")
+        .and_then(|window| window.theme().ok())
+        .unwrap_or(Theme::Light)
+}
+
+pub fn update_tray_theme_icon(app: &AppHandle, theme: Theme) {
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        if let Ok(icon) = tray_icon_for_theme(theme) {
+            let _ = tray.set_icon(Some(icon));
+        }
+    }
+}
 
 fn labels(language: Option<&str>) -> (&'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str) {
     if language == Some("de") {
@@ -108,8 +134,10 @@ pub fn show_main_window(app: &AppHandle) {
 
 pub fn create_tray(app: &AppHandle, initial_state: &TrayState) -> tauri::Result<()> {
     let menu = build_menu(app, initial_state)?;
-    let mut builder = TrayIconBuilder::with_id(TRAY_ID)
+    let icon = tray_icon_for_theme(current_theme(app))?;
+    let builder = TrayIconBuilder::with_id(TRAY_ID)
         .menu(&menu)
+        .icon(icon)
         .tooltip("XA3 TimeLog")
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| {
@@ -140,9 +168,6 @@ pub fn create_tray(app: &AppHandle, initial_state: &TrayState) -> tauri::Result<
             } => show_main_window(tray.app_handle()),
             _ => {}
         });
-    if let Some(icon) = app.default_window_icon() {
-        builder = builder.icon(icon.clone());
-    }
     builder.build(app)?;
     Ok(())
 }

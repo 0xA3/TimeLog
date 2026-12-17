@@ -11,6 +11,7 @@ import timelog.ui.Components;
 import timelog.ui.Components.ChoiceOption;
 import timelog.ui.Dom;
 import timelog.ui.ScreenView;
+using StringTools;
 
 class SettingsScreen {
 
@@ -121,6 +122,44 @@ class SettingsScreen {
 		});
 
 		groupTitle("settings.database");
+
+		var dataDirPath = "";
+		var dataDirRow = Dom.div("settings-row");
+		dataDirRow.appendChild(Dom.div("settings-row-label", app.t("settings.dataDir")));
+		var dataDirValue = Dom.div("settings-row-value", "");
+		dataDirRow.appendChild(dataDirValue);
+		dataDirRow.addEventListener("click", function(e) {
+			Components.inputDialog(app, app.t("settings.dataDir"), dataDirPath, function(text) {
+				var trimmed = text.trim();
+				if (trimmed == "" || trimmed == dataDirPath) {
+					return;
+				}
+				Components.confirmDialog(app, app.t("settings.dataDir"), app.t("settings.dataDirConfirm"), app.t("common.ok"), function() {
+					if (!Bridge.isAvailable()) {
+						app.toast(app.t("settings.tauriUnavailable"));
+						return;
+					}
+					Api.setDataDirectory(trimmed).then(function(newPath) {
+						app.reloadFromDatabase();
+						app.toast(app.t("settings.dataDirChanged") + newPath);
+					}).catchError(function(err) {
+						app.toast(app.t("settings.errorPrefix") + Std.string(err));
+					});
+				});
+			});
+		});
+		content.appendChild(dataDirRow);
+		if (Bridge.isAvailable()) {
+			Api.getDataDirectory().then(function(path) {
+				dataDirPath = path;
+				dataDirValue.textContent = path;
+			}).catchError(function(err) {
+				dataDirValue.textContent = app.t("settings.errorPrefix") + Std.string(err);
+			});
+		} else {
+			dataDirValue.textContent = app.t("settings.tauriUnavailable");
+		}
+
 		valueRow("settings.backup", app.t("settings.backupDesc"), function() {
 			Components.inputDialog(app, app.t("settings.backupTitle"), dateStamp(), function(name) {
 				if (!Bridge.isAvailable()) {
