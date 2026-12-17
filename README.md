@@ -1,6 +1,6 @@
-# XA3 Timelog
+# XA3 TimeLog
 
-XA3 Timelog is a desktop time-tracking application for Windows, built with **Haxe** (frontend/UI) and **Tauri v2 + Rust** (desktop shell, storage, system integration and background services). It is a desktop recreation of the MPS TimeLog mobile app.
+XA3 TimeLog is a desktop time-tracking application for Windows, built with **Haxe** (frontend/UI) and **Tauri v2 + Rust** (desktop shell, storage, system integration and background services). It is a desktop recreation of the MPS TimeLog mobile app.
 
 ## Features
 

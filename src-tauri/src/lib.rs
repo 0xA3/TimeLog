@@ -84,5 +84,5 @@ pub fn run() {
             commands::reset_database
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Timelog");
+        .expect("error while running XA3 TimeLog");
 }

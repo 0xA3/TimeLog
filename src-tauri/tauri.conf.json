@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Timelog",
+  "productName": "XA3 TimeLog",
   "version": "0.1.0",
   "identifier": "com.timelog.app",
   "build": {
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Timelog",
+        "title": "XA3 TimeLog",
         "width": 420,
         "height": 820,
         "minWidth": 360,

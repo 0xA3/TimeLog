@@ -265,7 +265,7 @@ fn login_page(failed: bool) -> String {
         ""
     };
     format!(
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Timelog</title><style>body{{font-family:Segoe UI,Arial,sans-serif;margin:24px;}}input{{padding:8px;font-size:16px;width:100%;box-sizing:border-box;margin:8px 0;}}button{{padding:10px 18px;font-size:16px;background:#2f6690;color:#fff;border:none;border-radius:3px;}}</style></head><body><h1>Timelog</h1><p>This file transfer is password protected.</p>{error}<form method=\"GET\" action=\"/\"><label for=\"pw\">Password</label><input id=\"pw\" type=\"password\" name=\"pw\" autofocus><button type=\"submit\">Open</button></form></body></html>"
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>XA3 TimeLog</title><style>body{{font-family:Segoe UI,Arial,sans-serif;margin:24px;}}input{{padding:8px;font-size:16px;width:100%;box-sizing:border-box;margin:8px 0;}}button{{padding:10px 18px;font-size:16px;background:#2f6690;color:#fff;border:none;border-radius:3px;}}</style></head><body><h1>TimeLog</h1><p>This file transfer is password protected.</p>{error}<form method=\"GET\" action=\"/\"><label for=\"pw\">Password</label><input id=\"pw\" type=\"password\" name=\"pw\" autofocus><button type=\"submit\">Open</button></form></body></html>"
     )
 }
 
@@ -291,7 +291,7 @@ fn list_dir_files(dir: &Path) -> Vec<(String, u64)> {
 
 fn file_list_page(data_dir: &Path, pw_suffix: &str) -> String {
     let mut html = String::from(
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Timelog files</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:20px;color:#222;}h1{font-size:20px;}h2{font-size:16px;margin-top:20px;}a{display:block;padding:8px 0;border-bottom:1px solid #ddd;color:#2f6690;text-decoration:none;}small{color:#777;}</style></head><body><h1>Timelog files</h1>",
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>TimeLog files</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:20px;color:#222;}h1{font-size:20px;}h2{font-size:16px;margin-top:20px;}a{display:block;padding:8px 0;border-bottom:1px solid #ddd;color:#2f6690;text-decoration:none;}small{color:#777;}</style></head><body><h1>TimeLog files</h1>",
     );
     for (kind, title, subdir) in [
         ("export", "Exports", "exports"),

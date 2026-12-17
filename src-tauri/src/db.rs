@@ -1610,7 +1610,7 @@ mod tests {
             .save_project(ProjectInput {
                 id: None,
                 client_id: client.id,
-                name: "Timelog".to_string(),
+                name: "XA3 TimeLog".to_string(),
                 hourly_rate_cents: Some(8550),
             })
             .unwrap();
@@ -1716,7 +1716,7 @@ mod tests {
             .unwrap();
         assert_eq!(entry.notes, "first");
         assert_eq!(entry.client_name, "Is3d");
-        assert_eq!(entry.project_name, "Timelog");
+        assert_eq!(entry.project_name, "TimeLog");
         assert_eq!(entry.activity_name, "Vorbereitung");
         assert_eq!(entry.hourly_rate_cents, Some(8550));
         assert_eq!(entry.tags.len(), 2);
