@@ -13,6 +13,11 @@ use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if !args.iter().any(|arg| arg == "--minimized") {
+                tray::show_main_window(app);
+            }
+        }))
         .setup(|app| {
             let roaming = app.path().data_dir()?;
             let default_data_dir = roaming.join("TimeLog");
