@@ -1591,7 +1591,7 @@ mod tests {
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "tickbit-test-{name}-{}-{}",
+            "timelog-test-{name}-{}-{}",
             std::process::id(),
             now_ms()
         ));
@@ -1610,7 +1610,7 @@ mod tests {
             .save_project(ProjectInput {
                 id: None,
                 client_id: client.id,
-                name: "Tickbit".to_string(),
+                name: "Timelog".to_string(),
                 hourly_rate_cents: Some(8550),
             })
             .unwrap();
@@ -1716,7 +1716,7 @@ mod tests {
             .unwrap();
         assert_eq!(entry.notes, "first");
         assert_eq!(entry.client_name, "Is3d");
-        assert_eq!(entry.project_name, "Tickbit");
+        assert_eq!(entry.project_name, "Timelog");
         assert_eq!(entry.activity_name, "Vorbereitung");
         assert_eq!(entry.hourly_rate_cents, Some(8550));
         assert_eq!(entry.tags.len(), 2);
@@ -2092,7 +2092,7 @@ mod tests {
     #[test]
     fn backup_restore_and_reset() {
         let dir = temp_dir("backup");
-        let db_path = dir.join("tickbit.db");
+        let db_path = dir.join("timelog.db");
         let mut storage = Storage::open(&db_path).unwrap();
         let (_client, project, activity) = seed_project(&storage);
         storage

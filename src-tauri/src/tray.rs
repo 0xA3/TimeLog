@@ -110,7 +110,7 @@ pub fn create_tray(app: &AppHandle, initial_state: &TrayState) -> tauri::Result<
     let menu = build_menu(app, initial_state)?;
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .menu(&menu)
-        .tooltip("Tickbit")
+        .tooltip("Timelog")
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| {
             let id = event.id().as_ref();

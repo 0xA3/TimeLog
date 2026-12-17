@@ -1,4 +1,4 @@
-# Tickbit — Help
+# Timelog — Help
 
 Transcription of `screenshots_documentation/Screenshot_20261216-*.png`.
 
@@ -21,7 +21,7 @@ Transcription of `screenshots_documentation/Screenshot_20261216-*.png`.
 
 ## Short description
 
-Tickbit is a program for quick and easy time recording. The recording can be done during an activity or added or changed manually later.
+Timelog is a program for quick and easy time recording. The recording can be done during an activity or added or changed manually later.
 
 Each time recording entry is assigned to a client, project and activity, as well as the start and end in the form of date and time. The time is recorded per minute. An hourly rate is optional for each project. It is possible to add tags and notes to each entry.
 
@@ -405,7 +405,7 @@ Deletes the selected file permanently.
 
 On this page WiFi transfer settings can be set. It is used to easily transfer files (exports or backups) to other devices.
 
-The WiFi transfer must be started for transmission. Then other devices (computers, tablets, smartphones) can access the files of the Tickbit app through internet browsers. This is only possible if both devices have access to the same internal network.
+The WiFi transfer must be started for transmission. Then other devices (computers, tablets, smartphones) can access the files of the Timelog app through internet browsers. This is only possible if both devices have access to the same internal network.
 
 ### Password (optional)
 

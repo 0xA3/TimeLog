@@ -1,6 +1,6 @@
-# Tickbit
+# XA3 Timelog
 
-Tickbit is a desktop time-tracking application for Windows, built with **Haxe** (frontend/UI) and **Tauri v2 + Rust** (desktop shell, storage, system integration and background services). It is a desktop recreation of the MPS TimeLog mobile app.
+XA3 Timelog is a desktop time-tracking application for Windows, built with **Haxe** (frontend/UI) and **Tauri v2 + Rust** (desktop shell, storage, system integration and background services). It is a desktop recreation of the MPS TimeLog mobile app.
 
 ## Features
 
@@ -40,7 +40,7 @@ app/
     help.md                   Help documentation (embedded at compile time)
   src/
     tauri/Bridge.hx           Tauri JS API bridge (invoke, events, quit)
-    tickbit/
+    timelog/
       Main.hx, App.hx         Bootstrap, app state, routing, tray sync
       Router.hx, Route.hx     Screen navigation stack
       data/                   Typed API wrappers and default settings
@@ -96,7 +96,7 @@ Run from the `app` directory unless noted.
 
 3. Run the application:
    ```powershell
-   .\target\debug\tickbit.exe
+   .\target\debug\timelog.exe
    ```
    After changing Haxe code, re-run `haxe build.hxml` and then rebuild with Cargo (the frontend assets are embedded into the binary).
 
@@ -111,8 +111,8 @@ cargo build --release --manifest-path src-tauri/Cargo.toml
 Application data is stored in the Tauri app data directory:
 
 ```text
-%APPDATA%\com.tickbit.app\
-  tickbit.db        SQLite database
+%APPDATA%\com.timelog.app\
+  timelog.db        SQLite database
   exports\          Exported CSV/HTML/PDF files
   backups\          Database backup copies
 ```
@@ -122,7 +122,7 @@ The SQLite schema is versioned and migrations run automatically on startup (incl
 ## Architecture Notes
 
 - The Haxe frontend is a single-page application rendering DOM directly; `App` owns screen state, routing, settings and tray-state synchronization.
-- Communication with Rust uses typed wrappers in `src/tickbit/data/Api.hx` over `window.__TAURI__.core.invoke`.
+- Communication with Rust uses typed wrappers in `src/timelog/data/Api.hx` over `window.__TAURI__.core.invoke`.
 - The Rust side exposes commands for CRUD, storage, backup/restore, export/PDF, file manager and WiFi transfer.
 - The system tray menu is built in Rust and emits `tray-action` events to the frontend, which reuses the same timer logic as the UI.
 - Window close is intercepted and hides the window to the tray; use the tray menu's **Quit** to exit completely.

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Tickbit",
+  "productName": "Timelog",
   "version": "0.1.0",
-  "identifier": "com.tickbit.app",
+  "identifier": "com.timelog.app",
   "build": {
     "frontendDist": "../dist"
   },
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Tickbit",
+        "title": "Timelog",
         "width": 420,
         "height": 820,
         "minWidth": 360,
