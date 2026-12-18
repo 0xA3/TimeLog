@@ -130,9 +130,10 @@ class Theme {
 			cursor: pointer;
 			padding: 0;
 			flex: 0 0 auto;
+			transition: background .5s;
 		}
-		.icon-btn:hover { background: rgba(255,255,255,.15); }
-		.icon-btn.dark-hover:hover { background: rgba(0,0,0,.08); }
+		.icon-btn:hover { background: rgba(255,255,255,.15); transition-duration: .1s; }
+		.icon-btn.dark-hover:hover { background: rgba(0,0,0,.08); transition-duration: .1s; }
 		.icon { display: inline-flex; align-items: center; justify-content: center; }
 		.content {
 			flex: 1 1 auto;
@@ -159,9 +160,9 @@ class Theme {
 			padding: 0 14px;
 			position: relative;
 			font-family: inherit;
-			transition: filter .12s;
+			transition: filter .5s;
 		}
-		.primary-btn:not(.disabled):hover { filter: brightness(1.1); }
+		.primary-btn:not(.disabled):hover { filter: brightness(1.1); transition-duration: .1s; }
 		.primary-btn:not(.disabled):active { filter: brightness(.95); }
 		.primary-btn.disabled,
 		.secondary-btn.disabled {
@@ -211,9 +212,9 @@ class Theme {
 			box-shadow: 0 1px 2px rgba(0,0,0,.18);
 			padding: 0 8px;
 			font-family: inherit;
-			transition: filter .12s;
+			transition: filter .5s;
 		}
-		.secondary-btn:not(.disabled):hover { filter: brightness(1.1); }
+		.secondary-btn:not(.disabled):hover { filter: brightness(1.1); transition-duration: .1s; }
 		.secondary-btn:not(.disabled):active { filter: brightness(.95); }
 		.secondary-btn.recording {
 			background: var(--btn-bg);
@@ -340,9 +341,9 @@ class Theme {
 			text-transform: uppercase;
 			font-family: inherit;
 			border-radius: 2px;
-			transition: background .12s;
+			transition: background .5s;
 		}
-		.dialog-btn:hover { background: rgba(127,127,127,.12); }
+		.dialog-btn:hover { background: rgba(127,127,127,.12); transition-duration: .1s; }
 		.text-input {
 			width: 100%;
 			background: transparent;
@@ -375,9 +376,9 @@ class Theme {
 			box-shadow: 0 2px 3px rgba(0,0,0,.25);
 			padding: 0;
 			flex: 0 0 auto;
-			transition: filter .12s;
+			transition: filter .5s;
 		}
-		.activity-pick-btn:hover { filter: brightness(1.1); }
+		.activity-pick-btn:hover { filter: brightness(1.1); transition-duration: .1s; }
 		.activity-pick-btn:active { filter: brightness(.95); }
 		.activity-pick-btn svg { width: 28px; height: 28px; }
 		.picker-item {
@@ -389,10 +390,11 @@ class Theme {
 			align-items: center;
 			justify-content: space-between;
 			gap: 8px;
+			transition: background .5s;
 		}
 		.picker-item.selected { background: var(--selected); }
 		.picker-item:last-child { border-bottom: none; }
-		.picker-item:hover { background: rgba(127,127,127,.1); }
+		.picker-item:hover { background: rgba(127,127,127,.1); transition-duration: .1s; }
 		.radio-option {
 			display: flex;
 			align-items: center;
@@ -400,8 +402,9 @@ class Theme {
 			padding: 12px 6px;
 			cursor: pointer;
 			font-size: 16px;
+			transition: background .5s;
 		}
-		.radio-option:hover { background: rgba(127,127,127,.08); }
+		.radio-option:hover { background: rgba(127,127,127,.08); transition-duration: .1s; }
 		.radio-circle {
 			width: 22px;
 			height: 22px;
@@ -440,8 +443,9 @@ class Theme {
 			font-size: 19px;
 			cursor: pointer;
 			white-space: nowrap;
+			transition: background .5s;
 		}
-		.context-menu-item:hover { background: rgba(127,127,127,.12); }
+		.context-menu-item:hover { background: rgba(127,127,127,.12); transition-duration: .1s; }
 		.top-right-menu {
 			position: fixed;
 			top: 8px;
@@ -465,8 +469,9 @@ class Theme {
 			font-size: 19px;
 			cursor: pointer;
 			white-space: nowrap;
+			transition: background .5s;
 		}
-		.top-right-menu-item:hover { background: rgba(127,127,127,.12); }
+		.top-right-menu-item:hover { background: rgba(127,127,127,.12); transition-duration: .1s; }
 		.top-right-menu-icon {
 			display: inline-flex;
 			align-items: center;
@@ -480,9 +485,10 @@ class Theme {
 			font-size: 16px;
 			cursor: pointer;
 			border-bottom: 1px solid var(--divider);
+			transition: background .5s;
 		}
 		.menu-item:last-child { border-bottom: none; }
-		.menu-item:hover { background: rgba(127,127,127,.1); }
+		.menu-item:hover { background: rgba(127,127,127,.1); transition-duration: .1s; }
 		.menu-sheet {
 			position: fixed;
 			left: 0;
@@ -517,8 +523,9 @@ class Theme {
 		.settings-row {
 			padding: 11px 12px;
 			cursor: pointer;
+			transition: background .5s;
 		}
-		.settings-row:hover { background: rgba(127,127,127,.07); }
+		.settings-row:hover { background: rgba(127,127,127,.07); transition-duration: .1s; }
 		.settings-row-label { font-size: 16px; }
 		.settings-row-value { font-size: 14px; color: var(--text-secondary); margin-top: 2px; }
 		.settings-row.with-toggle {
@@ -563,6 +570,7 @@ class Theme {
 			align-items: center;
 			justify-content: space-between;
 			gap: 8px;
+			transition: background .5s;
 		}
 		.row-check { color: var(--accent); display: inline-flex; align-items: center; flex: 0 0 auto; }
 		.row-check svg { width: 22px; height: 22px; }
@@ -583,7 +591,7 @@ class Theme {
 			min-width: 32px;
 		}
 		.search-clear svg { width: 20px; height: 20px; }
-		.list-row:hover { background: var(--selected); }
+		.list-row:hover { background: var(--selected); transition-duration: .1s; }
 		.list-row.selected { background: var(--selected); }
 		.empty-list {
 			padding: 32px 18px;
@@ -616,8 +624,9 @@ class Theme {
 			cursor: pointer;
 			font-weight: 600;
 			font-size: 17px;
+			transition: opacity .5s;
 		}
-		.help-link:hover { opacity: .75; }
+		.help-link:hover { opacity: .75; transition-duration: .1s; }
 		.help-pager {
 			display: flex;
 			align-items: center;
@@ -636,9 +645,9 @@ class Theme {
 			background: transparent;
 			padding: 0;
 			border-radius: 50%;
-			transition: background .12s;
+			transition: background .5s;
 		}
-		.help-pager .pager-arrow:hover { background: rgba(127,127,127,.12); }
+		.help-pager .pager-arrow:hover { background: rgba(127,127,127,.12); transition-duration: .1s; }
 		.help-pager .pager-arrow svg { width: 34px; height: 34px; }
 		.help-pager .pager-index {
 			color: var(--link);
@@ -650,9 +659,9 @@ class Theme {
 			background: transparent;
 			font-family: inherit;
 			border-radius: 2px;
-			transition: background .12s;
+			transition: background .5s;
 		}
-		.help-pager .pager-index:hover { background: rgba(127,127,127,.12); }
+		.help-pager .pager-index:hover { background: rgba(127,127,127,.12); transition-duration: .1s; }
 		.log-footer {
 			background: var(--panel);
 			color: #ffffff;
@@ -680,9 +689,9 @@ class Theme {
 			padding: 4px 8px;
 			text-align: center;
 			cursor: pointer;
-			transition: filter .12s;
+			transition: filter .5s;
 		}
-		.entry-box:not(.readonly):hover { filter: brightness(1.1); }
+		.entry-box:not(.readonly):hover { filter: brightness(1.1); transition-duration: .1s; }
 		.entry-box:not(.readonly):active { filter: brightness(.95); }
 		.entry-box.readonly { background: var(--btn2-bg); color: var(--btn2-text); cursor: default; }
 		.entry-box.readonly:hover { filter: none; }
@@ -715,9 +724,9 @@ class Theme {
 			align-items: center;
 			justify-content: center;
 			padding: 0;
-			transition: filter .12s;
+			transition: filter .5s;
 		}
-		.filter-clear:hover { filter: brightness(.92); }
+		.filter-clear:hover { filter: brightness(.92); transition-duration: .1s; }
 		.filter-clear:active { filter: brightness(.82); }
 		.stats-wrap { height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 16px; }
 		.stats-table { border-collapse: collapse; margin: 0 auto; font-size: 15px; }
@@ -756,9 +765,9 @@ class Theme {
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
-			transition: background .12s;
+			transition: background .5s;
 		}
-		.stats-nav:hover { background: rgba(255,255,255,.3); }
+		.stats-nav:hover { background: rgba(255,255,255,.3); transition-duration: .1s; }
 		.stats-nav:active { background: rgba(255,255,255,.45); }
 		.log-day-head { background: var(--panel); color: #ffffff; }
 		.log-day-header {
@@ -781,9 +790,9 @@ class Theme {
 			border-bottom: 1px solid var(--list-divider);
 			background: var(--surface);
 			cursor: pointer;
-			transition: background .12s;
+			transition: background .5s;
 		}
-		.log-entry:hover { background: var(--selected); }
+		.log-entry:hover { background: var(--selected); transition-duration: .1s; }
 		.log-entry.overlap { border-left: 4px solid #d9534f; }
 		.log-entry.pause .log-entry-activity { font-style: italic; opacity: .8; }
 		.log-entry-top { display: flex; justify-content: space-between; font-size: 17px; gap: 8px; }
