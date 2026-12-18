@@ -82,6 +82,7 @@ class FilterScreen {
 				var items = [for (c in clients) { id: c.id, label: c.name }];
 				pickMulti(app.t("filter.selectClients"), items, app.logFilter.clientIds, function(ids) {
 					app.logFilter.clientIds = ids;
+					app.saveLogFilter();
 					app.render();
 				});
 			}).catchError(showError);
@@ -96,6 +97,7 @@ class FilterScreen {
 				var items = [for (p in projects) { id: p.id, label: p.name }];
 				pickMulti(app.t("filter.selectProjects"), items, app.logFilter.projectIds, function(ids) {
 					app.logFilter.projectIds = ids;
+					app.saveLogFilter();
 					app.render();
 				});
 			}).catchError(showError);
@@ -110,6 +112,7 @@ class FilterScreen {
 				var items = [for (a in activities) { id: a.id, label: a.name }];
 				pickMulti(app.t("filter.selectActivities"), items, app.logFilter.activityIds, function(ids) {
 					app.logFilter.activityIds = ids;
+					app.saveLogFilter();
 					app.render();
 				});
 			}).catchError(showError);
@@ -124,6 +127,7 @@ class FilterScreen {
 				var items = [for (t in tags) { id: t.id, label: t.name }];
 				pickMulti(app.t("filter.selectTags"), items, app.logFilter.tagIds, function(ids) {
 					app.logFilter.tagIds = ids;
+					app.saveLogFilter();
 					app.render();
 				});
 			}).catchError(showError);
@@ -151,6 +155,7 @@ class FilterScreen {
 						} else {
 							app.logFilter.toMs = LogCalc.endOfDay(parsed);
 						}
+						app.saveLogFilter();
 						app.render();
 					}
 				}
@@ -184,6 +189,7 @@ class FilterScreen {
 			row.appendChild(box);
 			var clear = Dom.button("filter-clear", null, function() {
 				if (isFrom) app.logFilter.fromMs = null; else app.logFilter.toMs = null;
+				app.saveLogFilter();
 				app.render();
 			});
 			clear.title = app.t("common.reset");
@@ -193,19 +199,20 @@ class FilterScreen {
 		}
 
 		addIconRow("main.client", "person", selectedLabel(app.logFilter.clientIds), chooseClients,
-			function() { app.logFilter.clientIds = []; app.render(); });
+			function() { app.logFilter.clientIds = []; app.saveLogFilter(); app.render(); });
 		addIconRow("main.project", "folder", selectedLabel(app.logFilter.projectIds), chooseProjects,
-			function() { app.logFilter.projectIds = []; app.render(); });
+			function() { app.logFilter.projectIds = []; app.saveLogFilter(); app.render(); });
 		addIconRow("main.activity", "edit", selectedLabel(app.logFilter.activityIds), chooseActivities,
-			function() { app.logFilter.activityIds = []; app.render(); });
+			function() { app.logFilter.activityIds = []; app.saveLogFilter(); app.render(); });
 		addDateRow("main.from", true);
 		addDateRow("main.to", false);
 		addIconRow("main.tags", "check", selectedLabel(app.logFilter.tagIds), chooseTags,
-			function() { app.logFilter.tagIds = []; app.render(); });
+			function() { app.logFilter.tagIds = []; app.saveLogFilter(); app.render(); });
 
 		function setRange(fromMs:Float, toMs:Float):Void {
 			app.logFilter.fromMs = fromMs;
 			app.logFilter.toMs = toMs;
+			app.saveLogFilter();
 			app.render();
 		}
 
@@ -255,6 +262,7 @@ class FilterScreen {
 
 		function resetFilter():Void {
 			app.clearLogFilter();
+			app.saveLogFilter();
 			app.back();
 		}
 

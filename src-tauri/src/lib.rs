@@ -149,6 +149,8 @@ pub fn run() {
             commands::get_selection,
             commands::save_selection,
             commands::get_selection_memory,
+            commands::get_log_filter,
+            commands::save_log_filter,
             commands::timer_start,
             commands::timer_pause,
             commands::timer_continue,

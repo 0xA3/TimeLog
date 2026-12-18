@@ -9,6 +9,7 @@ const SETTINGS_KEY: &str = "settings";
 const ACTIVE_TIMER_KEY: &str = "active_timer";
 const SELECTION_KEY: &str = "selection";
 const SELECTION_MEMORY_KEY: &str = "selection_memory";
+const LOG_FILTER_KEY: &str = "log_filter";
 
 pub struct Storage {
     conn: Connection,
@@ -326,6 +327,22 @@ impl Storage {
     fn project_exists(&self, id: i64) -> Result<bool, String> {
         self.conn
             .query_row("SELECT 1 FROM projects WHERE id = ?1", params![id], |_| Ok(true))
+            .optional()
+            .map(|v| v.is_some())
+            .map_err(|e| e.to_string())
+    }
+
+    fn activity_exists(&self, id: i64) -> Result<bool, String> {
+        self.conn
+            .query_row("SELECT 1 FROM activities WHERE id = ?1", params![id], |_| Ok(true))
+            .optional()
+            .map(|v| v.is_some())
+            .map_err(|e| e.to_string())
+    }
+
+    fn tag_exists(&self, id: i64) -> Result<bool, String> {
+        self.conn
+            .query_row("SELECT 1 FROM tags WHERE id = ?1", params![id], |_| Ok(true))
             .optional()
             .map(|v| v.is_some())
             .map_err(|e| e.to_string())
@@ -1346,6 +1363,41 @@ impl Storage {
         Ok(memory)
     }
 
+    // ---------- Log filter ----------
+
+    pub fn get_log_filter(&self) -> Result<LogFilter, String> {
+        let raw: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT value FROM settings WHERE key = ?1",
+                params![LOG_FILTER_KEY],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        let mut filter: LogFilter = match raw {
+            Some(json) => serde_json::from_str(&json).unwrap_or_default(),
+            None => LogFilter::default(),
+        };
+        filter.client_ids.retain(|id| self.client_exists(*id).unwrap_or(false));
+        filter.project_ids.retain(|id| self.project_exists(*id).unwrap_or(false));
+        filter.activity_ids.retain(|id| self.activity_exists(*id).unwrap_or(false));
+        filter.tag_ids.retain(|id| self.tag_exists(*id).unwrap_or(false));
+        Ok(filter)
+    }
+
+    pub fn save_log_filter(&self, filter: LogFilter) -> Result<LogFilter, String> {
+        let json = serde_json::to_string(&filter).map_err(|e| e.to_string())?;
+        self.conn
+            .execute(
+                "INSERT INTO settings (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![LOG_FILTER_KEY, json],
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(filter)
+    }
+
     // ---------- Export files / file manager ----------
 
     fn data_subdir(kind: &str) -> Result<&'static str, String> {
@@ -1542,7 +1594,7 @@ impl Storage {
                  DELETE FROM projects;
                  DELETE FROM clients;
                  DELETE FROM tags;
-                 DELETE FROM settings WHERE key IN ('active_timer', 'selection', 'selection_memory');
+                 DELETE FROM settings WHERE key IN ('active_timer', 'selection', 'selection_memory', 'log_filter');
                  DELETE FROM sqlite_sequence
                     WHERE name IN ('clients', 'projects', 'activities', 'entries', 'tags');
                  COMMIT;",
@@ -2390,6 +2442,37 @@ mod tests {
         let memory = storage.get_selection_memory().unwrap();
         assert!(memory.projects.get(&client_a.id).is_none());
         assert!(memory.activities.get(&project_a2.id).is_none());
+        fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn log_filter_roundtrip_cleans_stale_ids() {
+        let dir = temp_dir("log-filter");
+        let storage = Storage::open_in_memory(&dir).unwrap();
+        let (client, project, activity) = seed_project(&storage);
+        let tag = storage
+            .save_tag(TagInput {
+                id: None,
+                name: "focus".to_string(),
+            })
+            .unwrap();
+        assert_eq!(storage.get_log_filter().unwrap(), LogFilter::default());
+        let filter = LogFilter {
+            client_ids: vec![client.id, 999],
+            project_ids: vec![project.id],
+            activity_ids: vec![activity.id],
+            tag_ids: vec![tag.id, 888],
+            from_ms: Some(1000),
+            to_ms: Some(2000),
+        };
+        storage.save_log_filter(filter).unwrap();
+        let loaded = storage.get_log_filter().unwrap();
+        assert_eq!(loaded.client_ids, vec![client.id]);
+        assert_eq!(loaded.project_ids, vec![project.id]);
+        assert_eq!(loaded.activity_ids, vec![activity.id]);
+        assert_eq!(loaded.tag_ids, vec![tag.id]);
+        assert_eq!(loaded.from_ms, Some(1000));
+        assert_eq!(loaded.to_ms, Some(2000));
         fs::remove_dir_all(dir).ok();
     }
 

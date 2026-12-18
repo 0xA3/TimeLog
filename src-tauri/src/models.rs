@@ -175,6 +175,17 @@ pub struct SelectionMemory {
     pub activities: HashMap<i64, i64>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct LogFilter {
+    pub client_ids: Vec<i64>,
+    pub project_ids: Vec<i64>,
+    pub activity_ids: Vec<i64>,
+    pub tag_ids: Vec<i64>,
+    pub from_ms: Option<i64>,
+    pub to_ms: Option<i64>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ActiveTimer {

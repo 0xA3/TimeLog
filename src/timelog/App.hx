@@ -111,27 +111,29 @@ class App {
 			Api.getSettings().then(function(s) {
 				settings = s;
 				applySettings();
-				loadSelectionMemory(function() {
-					Api.getActiveTimer().then(function(t) {
-						if (t != null) {
-							activeTimer = t;
-							hydrateSelection(function() {
-								saveSelection();
-								render();
-							});
-						} else {
-							Api.getSelection().then(function(sel) {
-								hydrateSavedSelection(sel, function() {
+				loadLogFilter(function() {
+					loadSelectionMemory(function() {
+						Api.getActiveTimer().then(function(t) {
+							if (t != null) {
+								activeTimer = t;
+								hydrateSelection(function() {
 									saveSelection();
 									render();
 								});
-							}).catchError(function(err) {
-								render();
-							});
-						}
-					}).catchError(function(err) {
-						error(t("common.saveError") + Std.string(err));
-						render();
+							} else {
+								Api.getSelection().then(function(sel) {
+									hydrateSavedSelection(sel, function() {
+										saveSelection();
+										render();
+									});
+								}).catchError(function(err) {
+									render();
+								});
+							}
+						}).catchError(function(err) {
+							error(t("common.saveError") + Std.string(err));
+							render();
+						});
 					});
 				});
 			}).catchError(function(err) {
@@ -512,26 +514,28 @@ class App {
 		Api.getSettings().then(function(s) {
 			settings = s;
 			applySettings();
-			loadSelectionMemory(function() {
-				Api.getActiveTimer().then(function(t) {
-					if (t != null) {
-						activeTimer = t;
-						hydrateSelection(function() {
-							saveSelection();
-							render();
-						});
-					} else {
-						Api.getSelection().then(function(sel) {
-							hydrateSavedSelection(sel, function() {
+			loadLogFilter(function() {
+				loadSelectionMemory(function() {
+					Api.getActiveTimer().then(function(t) {
+						if (t != null) {
+							activeTimer = t;
+							hydrateSelection(function() {
 								saveSelection();
 								render();
 							});
-						}).catchError(function(err) {
-							render();
-						});
-					}
-				}).catchError(function(err) {
-					render();
+						} else {
+							Api.getSelection().then(function(sel) {
+								hydrateSavedSelection(sel, function() {
+									saveSelection();
+									render();
+								});
+							}).catchError(function(err) {
+								render();
+							});
+						}
+					}).catchError(function(err) {
+						render();
+					});
 				});
 			});
 		}).catchError(function(err) {
@@ -570,28 +574,30 @@ class App {
 		Api.getSettings().then(function(s) {
 			settings = s;
 			applySettings();
-			loadSelectionMemory(function() {
-				Api.getActiveTimer().then(function(active) {
-					if (active != null) {
-						activeTimer = active;
-						hydrateSelection(function() {
-							render();
-							updateTrayMenu();
-						});
-					} else {
-						activeTimer = null;
-						Api.getSelection().then(function(sel) {
-							hydrateSavedSelection(sel, function() {
+			loadLogFilter(function() {
+				loadSelectionMemory(function() {
+					Api.getActiveTimer().then(function(active) {
+						if (active != null) {
+							activeTimer = active;
+							hydrateSelection(function() {
 								render();
 								updateTrayMenu();
 							});
-						}).catchError(function(err) {
-							render();
-							updateTrayMenu();
-						});
-					}
-				}).catchError(function(err) {
-					render();
+						} else {
+							activeTimer = null;
+							Api.getSelection().then(function(sel) {
+								hydrateSavedSelection(sel, function() {
+									render();
+									updateTrayMenu();
+								});
+							}).catchError(function(err) {
+								render();
+								updateTrayMenu();
+							});
+						}
+					}).catchError(function(err) {
+						render();
+					});
 				});
 			});
 		}).catchError(function(err) {});
@@ -654,6 +660,37 @@ class App {
 			fromMs: null,
 			toMs: null
 		};
+	}
+
+	function loadLogFilter(onDone:Void->Void):Void {
+		if (!Bridge.isAvailable()) {
+			onDone();
+			return;
+		}
+		Api.getLogFilter().then(function(f) {
+			if (f == null) {
+				clearLogFilter();
+			} else {
+				logFilter = {
+					clientIds: f.clientIds != null ? f.clientIds : [],
+					projectIds: f.projectIds != null ? f.projectIds : [],
+					activityIds: f.activityIds != null ? f.activityIds : [],
+					tagIds: f.tagIds != null ? f.tagIds : [],
+					fromMs: f.fromMs,
+					toMs: f.toMs
+				};
+			}
+			onDone();
+		}).catchError(function(err) {
+			onDone();
+		});
+	}
+
+	public function saveLogFilter():Void {
+		if (!Bridge.isAvailable()) {
+			return;
+		}
+		Api.saveLogFilter(logFilter).catchError(function(err) {});
 	}
 
 	public function startNewEntry(prefill:Bool = true):Void {

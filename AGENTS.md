@@ -265,7 +265,9 @@ lists/log data, `active_timer` and `selection`, but keeps the `settings` JSON.
 - **Filter** (`FilterScreen.hx`): mutates `App.logFilter` directly (draft);
   multi-select dialogs for clients/all projects/all activities/tags; date
   range pickers; shortcuts Today/This week (respects `firstDayOfWeek`)/This
-  month/This year; Reset clears filter.
+  month/This year; Reset clears filter. The filter is persisted in the
+  `log_filter` settings key (`get_log_filter`/`save_log_filter`) on every
+  change and restored on startup (stale IDs are dropped).
 - **Settings** (`SettingsScreen.hx`, `Settings` in Rust/Haxe):
   - General: background light/dark/system, button color, language
     default/de/en, **Autostart**, **Start minimized**, recording <2 min, time

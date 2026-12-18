@@ -128,15 +128,19 @@ class MainScreen {
 
 		var secondaryClass = isRecording ? "recording" : "";
 
-		grid.appendChild(Components.secondaryButton(app.t("main.startTime"), function() {
+		var startTimeBtn = Components.secondaryButton(app.t("main.startTime"), function() {
 			if (app.activeTimer == null) {
 				app.error(app.t("main.startFirst"));
 				return;
 			}
 			openStartTimeDialog(app);
-		}, secondaryClass));
+		}, secondaryClass);
+		if (!isRecording) {
+			startTimeBtn.classList.add("disabled");
+		}
+		grid.appendChild(startTimeBtn);
 
-		grid.appendChild(Components.secondaryButton(app.t("main.tags"), function() {
+		var tagsBtn = Components.secondaryButton(app.t("main.tags"), function() {
 			if (app.activeTimer == null) {
 				app.error(app.t("main.startFirst"));
 				return;
@@ -148,7 +152,11 @@ class MainScreen {
 					app.saveTimer();
 				}
 			}, currentTags);
-		}, secondaryClass));
+		}, secondaryClass);
+		if (!isRecording) {
+			tagsBtn.classList.add("disabled");
+		}
+		grid.appendChild(tagsBtn);
 
 		var pauseLabel = isPaused ? app.t("main.continue") : app.t("main.pause");
 		var pauseBtn = Components.secondaryButton(pauseLabel, function() {
@@ -167,13 +175,17 @@ class MainScreen {
 		}
 		grid.appendChild(pauseBtn);
 
-		grid.appendChild(Components.secondaryButton(app.t("main.notes"), function() {
+		var notesBtn = Components.secondaryButton(app.t("main.notes"), function() {
 			if (app.activeTimer == null) {
 				app.error(app.t("main.startFirst"));
 				return;
 			}
 			openNotesDialog(app);
-		}, secondaryClass));
+		}, secondaryClass);
+		if (!isRecording) {
+			notesBtn.classList.add("disabled");
+		}
+		grid.appendChild(notesBtn);
 
 		content.appendChild(grid);
 		content.appendChild(Dom.div("placeholder-note", app.t("main.timerHint")));

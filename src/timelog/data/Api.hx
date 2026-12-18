@@ -8,6 +8,7 @@ import timelog.model.Models.Activity;
 import timelog.model.Models.Client;
 import timelog.model.Models.DataFile;
 import timelog.model.Models.Entry;
+import timelog.model.Models.LogFilter;
 import timelog.model.Models.PdfExportRequest;
 import timelog.model.Models.Project;
 import timelog.model.Models.Selection;
@@ -164,6 +165,14 @@ class Api {
 
 	public static function getSelectionMemory():Promise<SelectionMemory> {
 		return Bridge.invoke("get_selection_memory");
+	}
+
+	public static function getLogFilter():Promise<LogFilter> {
+		return Bridge.invoke("get_log_filter");
+	}
+
+	public static function saveLogFilter(filter:LogFilter):Promise<LogFilter> {
+		return Bridge.invoke("save_log_filter", { filter: filter });
 	}
 
 	public static function getActiveTimer():Promise<Null<ActiveTimer>> {

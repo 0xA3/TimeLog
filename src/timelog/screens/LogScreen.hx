@@ -165,6 +165,7 @@ class LogScreen {
 				fromMs: null,
 				toMs: null
 			};
+			app.saveLogFilter();
 			app.navigate("filter");
 		}
 
@@ -205,7 +206,7 @@ class LogScreen {
 				row.appendChild(Dom.div("log-entry-extra", e.notes));
 			}
 
-			Dom.onLongPress(row, function(px, py) openEntryMenu(px, py, e));
+			Dom.onLongPress(row, function(px, py) openEntryMenu(px, py, e), function() app.editEntry(e));
 			return row;
 		}
 
