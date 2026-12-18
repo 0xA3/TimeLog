@@ -311,6 +311,12 @@ pub fn save_selection(
 }
 
 #[tauri::command]
+pub fn get_selection_memory(state: State<'_, AppState>) -> Result<SelectionMemory, String> {
+    let storage = state.storage.lock().map_err(lock_err)?;
+    storage.get_selection_memory()
+}
+
+#[tauri::command]
 pub fn timer_start(
     state: State<'_, AppState>,
     options: Option<StartOptions>,

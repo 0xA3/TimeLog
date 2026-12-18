@@ -50,6 +50,11 @@ typedef Selection = {
 	var activityId:Null<Int>;
 }
 
+typedef SelectionMemory = {
+	var projects:Dynamic;
+	var activities:Dynamic;
+}
+
 typedef ActiveTimer = {
 	var clientId:Int;
 	var projectId:Int;

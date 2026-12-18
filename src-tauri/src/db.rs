@@ -8,6 +8,7 @@ const SCHEMA_VERSION: i64 = 2;
 const SETTINGS_KEY: &str = "settings";
 const ACTIVE_TIMER_KEY: &str = "active_timer";
 const SELECTION_KEY: &str = "selection";
+const SELECTION_MEMORY_KEY: &str = "selection_memory";
 
 pub struct Storage {
     conn: Connection,
@@ -1282,7 +1283,67 @@ impl Storage {
                 params![SELECTION_KEY, json],
             )
             .map_err(|e| e.to_string())?;
+        let mut memory = self.load_selection_memory_raw()?;
+        if let (Some(client_id), Some(project_id)) = (selection.client_id, selection.project_id) {
+            memory.projects.insert(client_id, project_id);
+        }
+        if let (Some(project_id), Some(activity_id)) =
+            (selection.project_id, selection.activity_id)
+        {
+            memory.activities.insert(project_id, activity_id);
+        }
+        self.store_selection_memory(&memory)?;
         Ok(selection)
+    }
+
+    fn load_selection_memory_raw(&self) -> Result<SelectionMemory, String> {
+        let raw: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT value FROM settings WHERE key = ?1",
+                params![SELECTION_MEMORY_KEY],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        match raw {
+            Some(json) => Ok(serde_json::from_str(&json).unwrap_or_default()),
+            None => Ok(SelectionMemory::default()),
+        }
+    }
+
+    fn store_selection_memory(&self, memory: &SelectionMemory) -> Result<(), String> {
+        let json = serde_json::to_string(memory).map_err(|e| e.to_string())?;
+        self.conn
+            .execute(
+                "INSERT INTO settings (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![SELECTION_MEMORY_KEY, json],
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    pub fn get_selection_memory(&self) -> Result<SelectionMemory, String> {
+        let mut memory = self.load_selection_memory_raw()?;
+        let projects: Vec<(i64, i64)> = memory.projects.iter().map(|(k, v)| (*k, *v)).collect();
+        for (client_id, project_id) in projects {
+            let valid = match self.get_project(project_id) {
+                Ok(project) => project.client_id == client_id,
+                Err(_) => false,
+            };
+            if !valid {
+                memory.projects.remove(&client_id);
+            }
+        }
+        let activities: Vec<(i64, i64)> =
+            memory.activities.iter().map(|(k, v)| (*k, *v)).collect();
+        for (project_id, activity_id) in activities {
+            if self.validate_entry_refs(project_id, activity_id).is_err() {
+                memory.activities.remove(&project_id);
+            }
+        }
+        Ok(memory)
     }
 
     // ---------- Export files / file manager ----------
@@ -1481,7 +1542,7 @@ impl Storage {
                  DELETE FROM projects;
                  DELETE FROM clients;
                  DELETE FROM tags;
-                 DELETE FROM settings WHERE key IN ('active_timer', 'selection');
+                 DELETE FROM settings WHERE key IN ('active_timer', 'selection', 'selection_memory');
                  DELETE FROM sqlite_sequence
                     WHERE name IN ('clients', 'projects', 'activities', 'entries', 'tags');
                  COMMIT;",
@@ -2231,6 +2292,104 @@ mod tests {
         };
         storage.save_selection(selection.clone()).unwrap();
         assert_eq!(storage.get_selection().unwrap(), selection);
+        fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn selection_remembers_last_project_and_activity() {
+        let dir = temp_dir("selection-memory");
+        let storage = Storage::open_in_memory(&dir).unwrap();
+        let client_a = storage
+            .save_client(ClientInput {
+                id: None,
+                name: "A".to_string(),
+            })
+            .unwrap();
+        let client_b = storage
+            .save_client(ClientInput {
+                id: None,
+                name: "B".to_string(),
+            })
+            .unwrap();
+        let project_a1 = storage
+            .save_project(ProjectInput {
+                id: None,
+                client_id: client_a.id,
+                name: "A1".to_string(),
+                hourly_rate_cents: None,
+            })
+            .unwrap();
+        let project_a2 = storage
+            .save_project(ProjectInput {
+                id: None,
+                client_id: client_a.id,
+                name: "A2".to_string(),
+                hourly_rate_cents: None,
+            })
+            .unwrap();
+        let project_b1 = storage
+            .save_project(ProjectInput {
+                id: None,
+                client_id: client_b.id,
+                name: "B1".to_string(),
+                hourly_rate_cents: None,
+            })
+            .unwrap();
+        let act_a1 = storage
+            .save_activity(ActivityInput {
+                id: None,
+                project_id: project_a1.id,
+                name: "Act A1".to_string(),
+            })
+            .unwrap();
+        let act_a2 = storage
+            .save_activity(ActivityInput {
+                id: None,
+                project_id: project_a2.id,
+                name: "Act A2".to_string(),
+            })
+            .unwrap();
+        let act_b1 = storage
+            .save_activity(ActivityInput {
+                id: None,
+                project_id: project_b1.id,
+                name: "Act B1".to_string(),
+            })
+            .unwrap();
+
+        storage
+            .save_selection(Selection {
+                client_id: Some(client_a.id),
+                project_id: Some(project_a1.id),
+                activity_id: Some(act_a1.id),
+            })
+            .unwrap();
+        storage
+            .save_selection(Selection {
+                client_id: Some(client_a.id),
+                project_id: Some(project_a2.id),
+                activity_id: Some(act_a2.id),
+            })
+            .unwrap();
+        storage
+            .save_selection(Selection {
+                client_id: Some(client_b.id),
+                project_id: Some(project_b1.id),
+                activity_id: Some(act_b1.id),
+            })
+            .unwrap();
+
+        let memory = storage.get_selection_memory().unwrap();
+        assert_eq!(memory.projects.get(&client_a.id), Some(&project_a2.id));
+        assert_eq!(memory.projects.get(&client_b.id), Some(&project_b1.id));
+        assert_eq!(memory.activities.get(&project_a1.id), Some(&act_a1.id));
+        assert_eq!(memory.activities.get(&project_a2.id), Some(&act_a2.id));
+        assert_eq!(memory.activities.get(&project_b1.id), Some(&act_b1.id));
+
+        storage.delete_project(project_a2.id).unwrap();
+        let memory = storage.get_selection_memory().unwrap();
+        assert!(memory.projects.get(&client_a.id).is_none());
+        assert!(memory.activities.get(&project_a2.id).is_none());
         fs::remove_dir_all(dir).ok();
     }
 

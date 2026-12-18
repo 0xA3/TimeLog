@@ -11,6 +11,7 @@ import timelog.model.Models.Entry;
 import timelog.model.Models.PdfExportRequest;
 import timelog.model.Models.Project;
 import timelog.model.Models.Selection;
+import timelog.model.Models.SelectionMemory;
 import timelog.model.Models.Settings;
 import timelog.model.Models.Tag;
 import timelog.model.Models.TrayState;
@@ -159,6 +160,10 @@ class Api {
 
 	public static function saveSelection(selection:Selection):Promise<Selection> {
 		return Bridge.invoke("save_selection", { selection: selection });
+	}
+
+	public static function getSelectionMemory():Promise<SelectionMemory> {
+		return Bridge.invoke("get_selection_memory");
 	}
 
 	public static function getActiveTimer():Promise<Null<ActiveTimer>> {

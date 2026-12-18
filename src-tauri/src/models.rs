@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -165,6 +166,13 @@ pub struct Selection {
     pub client_id: Option<i64>,
     pub project_id: Option<i64>,
     pub activity_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SelectionMemory {
+    pub projects: HashMap<i64, i64>,
+    pub activities: HashMap<i64, i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

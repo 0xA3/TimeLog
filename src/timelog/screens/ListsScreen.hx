@@ -43,13 +43,19 @@ class ListsScreen {
 				app.error(app.t("main.onlyActivity"));
 				return;
 			}
-			if (app.selectedClient == null || app.selectedClient.id != c.id) {
+			var changed = app.selectedClient == null || app.selectedClient.id != c.id;
+			app.selectedClient = c;
+			if (changed) {
 				app.selectedProject = null;
 				app.selectedActivity = null;
+				app.restoreRememberedForClient(c.id, function() {
+					app.saveSelection();
+					app.back();
+				});
+			} else {
+				app.saveSelection();
+				app.back();
 			}
-			app.selectedClient = c;
-			app.saveSelection();
-			app.back();
 		}
 
 		function selectProject(p:Project):Void {
@@ -57,12 +63,18 @@ class ListsScreen {
 				app.error(app.t("main.onlyActivity"));
 				return;
 			}
-			if (app.selectedProject == null || app.selectedProject.id != p.id) {
-				app.selectedActivity = null;
-			}
+			var changed = app.selectedProject == null || app.selectedProject.id != p.id;
 			app.selectedProject = p;
-			app.saveSelection();
-			app.back();
+			if (changed) {
+				app.selectedActivity = null;
+				app.restoreRememberedActivity(p.id, function() {
+					app.saveSelection();
+					app.back();
+				});
+			} else {
+				app.saveSelection();
+				app.back();
+			}
 		}
 
 		function selectActivity(a:Activity):Void {

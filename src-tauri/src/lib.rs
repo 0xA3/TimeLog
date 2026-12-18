@@ -148,6 +148,7 @@ pub fn run() {
             commands::clear_active_timer,
             commands::get_selection,
             commands::save_selection,
+            commands::get_selection_memory,
             commands::timer_start,
             commands::timer_pause,
             commands::timer_continue,

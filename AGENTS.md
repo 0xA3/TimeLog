@@ -229,7 +229,11 @@ lists/log data, `active_timer` and `selection`, but keeps the `settings` JSON.
 - **Selection persistence**: `App.saveSelection()` stores
   `{clientId, projectId, activityId}`; startup hydrates and validates it
   against existing DB records. Call `saveSelection()` after any selection
-  change/clear (it also refreshes tray state).
+  change/clear (it also refreshes tray state). The backend also remembers the
+  last project per client and the last activity per project in the
+  `selection_memory` settings key (`get_selection_memory` command); selecting
+  a client restores its remembered project and activity, selecting a project
+  restores its remembered activity.
 - **Shared activities** (`ListsScreen.hx`, `db.rs`):
   - Activity names are global; `save_activity` with `id: None` reuses an
     existing global activity with same name (case-insensitive) and links it to
