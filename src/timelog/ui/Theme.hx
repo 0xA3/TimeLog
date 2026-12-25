@@ -793,7 +793,6 @@ class Theme {
 			transition: background .5s;
 		}
 		.log-entry:hover { background: var(--selected); transition-duration: .1s; }
-		.log-entry.overlap { border-left: 4px solid #d9534f; }
 		.log-entry.pause .log-entry-activity { font-style: italic; opacity: .8; }
 		.log-entry-top { display: flex; justify-content: space-between; font-size: 17px; gap: 8px; }
 		.log-entry-activity { font-size: 18px; margin-top: 2px; overflow-wrap: anywhere; }

@@ -9,7 +9,7 @@ XA3 TimeLog is a desktop time-tracking application for Windows, built with **Hax
 - **Shared activities**: activities are global and can be reused/linked across clients and projects.
 - **Lists**: clients, projects and activities with add, rename/edit, delete (cascading), archive/reactivate, search and long-press/right-click context menus. Projects support an optional hourly rate.
 - **Tags**: create, rename, delete, search, select all / deselect all; selectable while recording and from the entry editor.
-- **Log**: entries grouped by day with day totals, pause/net-time row, overlap marking, tags/notes display, footer totals switching between Entries/Duration and Turnover/Net, sort, rounding (5/6/10/15/30 minutes), filter, delete all displayed, add/edit/delete entries, Continue and Adopt actions.
+- **Log**: entries grouped by day with day totals, pause/net-time row, overlap marking (overlapping time portions highlighted in red, proportional to the entry duration), tags/notes display, footer totals switching between Entries/Duration and Turnover/Net, sort, rounding (5/6/10/15/30 minutes), filter, delete all displayed, add/edit/delete entries, Continue and Adopt actions.
 - **Entry editor**: client/project/activity pickers, date and time dialogs, duration editing, hourly rate editing, computed turnover, tags and notes.
 - **Filter**: multi-select clients, projects, activities and tags; date range with today/this week/this month/this year shortcuts; applied to Log, Statistics and Export.
 - **Statistics**: monthly and annual duration, pauses, net time and turnover, plus monthly averages, with year navigation and filter support.

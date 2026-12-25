@@ -252,7 +252,7 @@ lists/log data, `active_timer` and `selection`, but keeps the `settings` JSON.
 - **Log** (`LogScreen.hx`, `LogCalc.hx`): loads all entries, filters via
   `App.logFilter`, sorts via `App.logSortDescending`, groups by local date
   using `LogCalc`, displays rounded times when `App.logRoundMinutes > 0`
-  (display/totals only — stored times unchanged), marks overlaps when
+  (display/totals only — stored times unchanged), marks overlapping time portions in red (proportional to each entry's duration) when
   `markOverlaps` is enabled. Footer cycles Entries|Duration ↔ Turnover|Net
   (with pause line) when relevant. Context menu: Edit, Delete, Filter
   (prefills filter with entry client/project/activity), Continue (deletes

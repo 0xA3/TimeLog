@@ -32,23 +32,88 @@ class LogScreen {
 			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		}
 
-		function isOverlapping(e:Entry, dayList:Array<Entry>):Bool {
+		function overlapRanges(e:Entry, dayList:Array<Entry>):Array<{ startMs:Float, endMs:Float }> {
 			if (!app.settings.markOverlaps) {
-				return false;
+				return [];
 			}
 			var s = LogCalc.effectiveStart(e, app.logRoundMinutes);
 			var en = LogCalc.effectiveEnd(e, app.logRoundMinutes);
+			if (en <= s) {
+				return [];
+			}
+			var ranges:Array<{ startMs:Float, endMs:Float }> = [];
 			for (o in dayList) {
 				if (o.id == e.id) {
 					continue;
 				}
 				var os = LogCalc.effectiveStart(o, app.logRoundMinutes);
 				var oe = LogCalc.effectiveEnd(o, app.logRoundMinutes);
-				if (s < oe && en > os) {
-					return true;
+				var startMs = s > os ? s : os;
+				var endMs = en < oe ? en : oe;
+				if (startMs < endMs) {
+					ranges.push({ startMs: startMs, endMs: endMs });
 				}
 			}
-			return false;
+			ranges.sort(function(a, b) {
+				if (a.startMs < b.startMs) {
+					return -1;
+				}
+				if (a.startMs > b.startMs) {
+					return 1;
+				}
+				if (a.endMs < b.endMs) {
+					return -1;
+				}
+				if (a.endMs > b.endMs) {
+					return 1;
+				}
+				return 0;
+			});
+			var merged:Array<{ startMs:Float, endMs:Float }> = [];
+			for (r in ranges) {
+				if (merged.length > 0 && r.startMs <= merged[merged.length - 1].endMs) {
+					if (r.endMs > merged[merged.length - 1].endMs) {
+						merged[merged.length - 1].endMs = r.endMs;
+					}
+				} else {
+					merged.push({ startMs: r.startMs, endMs: r.endMs });
+				}
+			}
+			return merged;
+		}
+
+		function overlapBackground(e:Entry, dayList:Array<Entry>):String {
+			var ranges = overlapRanges(e, dayList);
+			if (ranges.length == 0) {
+				return "";
+			}
+			var s = LogCalc.effectiveStart(e, app.logRoundMinutes);
+			var en = LogCalc.effectiveEnd(e, app.logRoundMinutes);
+			var d = en - s;
+			if (d <= 0) {
+				return "";
+			}
+			function pct(ms:Float):String {
+				var v = (ms - s) / d * 100;
+				if (v < 0) {
+					v = 0;
+				}
+				if (v > 100) {
+					v = 100;
+				}
+				return Std.string(Math.round(v * 100) / 100) + "%";
+			}
+			var stops:Array<String> = ["transparent 0%"];
+			for (r in ranges) {
+				var top = pct(r.startMs);
+				var bottom = pct(r.endMs);
+				stops.push("transparent " + top);
+				stops.push("#d9534f " + top);
+				stops.push("#d9534f " + bottom);
+				stops.push("transparent " + bottom);
+			}
+			stops.push("transparent 100%");
+			return "linear-gradient(to bottom, " + stops.join(", ") + ")";
 		}
 
 		function renderFooter():Void {
@@ -184,7 +249,12 @@ class LogScreen {
 			var endMs = LogCalc.effectiveEnd(e, app.logRoundMinutes);
 			var durMs = LogCalc.durationMs(e, app.logRoundMinutes);
 
-			var row = Dom.div("log-entry" + (e.isPause ? " pause" : "") + (isOverlapping(e, dayList) ? " overlap" : ""));
+			var row = Dom.div("log-entry" + (e.isPause ? " pause" : ""));
+			var overlapBg = overlapBackground(e, dayList);
+			if (overlapBg.length > 0) {
+				row.classList.add("overlap");
+				row.style.backgroundImage = overlapBg;
+			}
 
 			var top = Dom.div("log-entry-top");
 			top.appendChild(Dom.span(null, Format.time(startMs, app.settings) + " - " + Format.time(endMs, app.settings)));

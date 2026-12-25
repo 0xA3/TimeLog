@@ -475,7 +475,7 @@ Defines whether notes are shown in the log.
 
 #### Mark overlaps
 
-Defines whether overlapping entries in the log should be marked.
+Defines whether overlapping entries in the log should be marked. The overlapping time portion of each entry is highlighted in red, proportional to the entry's duration.
 
 ### Format
 
