@@ -32,12 +32,20 @@ class LogScreen {
 			app.error(app.t("settings.errorPrefix") + Std.string(err));
 		}
 
+		function overlapStart(e:Entry):Float {
+			return LogCalc.truncateMinute(LogCalc.effectiveStart(e, app.logRoundMinutes));
+		}
+
+		function overlapEnd(e:Entry):Float {
+			return LogCalc.truncateMinute(LogCalc.effectiveEnd(e, app.logRoundMinutes));
+		}
+
 		function overlapRanges(e:Entry, dayList:Array<Entry>):Array<{ startMs:Float, endMs:Float }> {
 			if (!app.settings.markOverlaps) {
 				return [];
 			}
-			var s = LogCalc.effectiveStart(e, app.logRoundMinutes);
-			var en = LogCalc.effectiveEnd(e, app.logRoundMinutes);
+			var s = overlapStart(e);
+			var en = overlapEnd(e);
 			if (en <= s) {
 				return [];
 			}
@@ -46,8 +54,8 @@ class LogScreen {
 				if (o.id == e.id) {
 					continue;
 				}
-				var os = LogCalc.effectiveStart(o, app.logRoundMinutes);
-				var oe = LogCalc.effectiveEnd(o, app.logRoundMinutes);
+				var os = overlapStart(o);
+				var oe = overlapEnd(o);
 				var startMs = s > os ? s : os;
 				var endMs = en < oe ? en : oe;
 				if (startMs < endMs) {
@@ -87,8 +95,8 @@ class LogScreen {
 			if (ranges.length == 0) {
 				return "";
 			}
-			var s = LogCalc.effectiveStart(e, app.logRoundMinutes);
-			var en = LogCalc.effectiveEnd(e, app.logRoundMinutes);
+			var s = overlapStart(e);
+			var en = overlapEnd(e);
 			var d = en - s;
 			if (d <= 0) {
 				return "";

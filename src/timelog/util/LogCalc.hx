@@ -51,6 +51,10 @@ class LogCalc {
 		return dayStart + Math.round(offset / unit) * unit;
 	}
 
+	public static function truncateMinute(ms:Float):Float {
+		return Math.floor(ms / 60000.0) * 60000.0;
+	}
+
 	public static function effectiveStart(e:Entry, roundMinutes:Int):Float {
 		return roundMinutes > 0 ? roundTimestamp(e.startMs, roundMinutes) : e.startMs;
 	}
