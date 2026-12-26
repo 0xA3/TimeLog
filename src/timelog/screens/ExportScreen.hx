@@ -1,5 +1,6 @@
 ﻿package timelog.screens;
 
+import js.html.InputElement;
 import tauri.Bridge;
 import timelog.App;
 import timelog.data.Api;
@@ -34,6 +35,29 @@ class ExportScreen {
 		{ key: "keywords", header: "Keywords" }
 	];
 
+	static function sanitizePart(value:String):String {
+		var out = value.trim();
+		for (ch in ["\\", "/", ":", "*", "?", '"', "<", ">", "|", " ", "\t", "\r", "\n"]) {
+			out = out.split(ch).join("-");
+		}
+		return out;
+	}
+
+	static function composeExportName(rawName:String, includeDate:Bool, includeFilter:Bool, format:String, filterParts:Array<String>):String {
+		var name = rawName.trim();
+		var extSuffix = "." + format.toLowerCase();
+		if (name.toLowerCase().endsWith(extSuffix)) {
+			name = name.substr(0, name.length - extSuffix.length);
+		}
+		if (includeDate) {
+			name = Format.dateInputValue(Format.nowMs()) + "_" + name;
+		}
+		if (includeFilter && filterParts.length > 0) {
+			name = name + "_" + filterParts.join("_");
+		}
+		return name + "." + format;
+	}
+
 	public static function build(app:App):ScreenView {
 		var content = Dom.div("screen-pad");
 
@@ -49,6 +73,93 @@ class ExportScreen {
 			content.appendChild(row);
 		}
 
+		function addToggleRow(labelKey:String, value:Bool, onChange:Bool->Void):Void {
+			var row = Dom.div("settings-row with-toggle");
+			row.appendChild(Dom.div("settings-row-label", app.t(labelKey)));
+			row.appendChild(Components.switchEl(value, onChange));
+			content.appendChild(row);
+		}
+
+		var clientsById = new Map<Int, String>();
+		var projectsById = new Map<Int, String>();
+		var activitiesById = new Map<Int, String>();
+		var tagsById = new Map<Int, String>();
+		var lookupLoaded = !(app.exportIncludeFilter && app.hasLogFilter()) || !Bridge.isAvailable();
+
+		function nameFor(map:Map<Int, String>, id:Int, fallbackPrefix:String):String {
+			var name = map.get(id);
+			if (name != null && name.trim() != "") {
+				return sanitizePart(name);
+			}
+			return fallbackPrefix + id;
+		}
+
+		function currentFilterParts():Array<String> {
+			var f = app.logFilter;
+			var parts:Array<String> = [];
+			for (id in f.clientIds) {
+				parts.push(nameFor(clientsById, id, "client"));
+			}
+			for (id in f.projectIds) {
+				parts.push(nameFor(projectsById, id, "project"));
+			}
+			for (id in f.activityIds) {
+				parts.push(nameFor(activitiesById, id, "activity"));
+			}
+			for (id in f.tagIds) {
+				parts.push(nameFor(tagsById, id, "tag"));
+			}
+			if (f.fromMs != null) {
+				parts.push("from-" + Format.dateInputValue(f.fromMs));
+			}
+			if (f.toMs != null) {
+				parts.push("to-" + Format.dateInputValue(f.toMs));
+			}
+			return parts;
+		}
+
+		function previewName():String {
+			return composeExportName(app.exportFilename, app.exportIncludeDate, app.exportIncludeFilter, app.exportFormat, currentFilterParts());
+		}
+
+		function fetchLookup(onDone:Void->Void, onError:Dynamic->Void):Void {
+			if (!Bridge.isAvailable()) {
+				lookupLoaded = true;
+				onDone();
+				return;
+			}
+			Api.listClients(true).then(function(cs) {
+				for (c in cs) {
+					clientsById.set(c.id, c.name);
+				}
+				Api.listAllProjects(true).then(function(ps) {
+					for (p in ps) {
+						projectsById.set(p.id, p.name);
+					}
+					Api.listAllActivities().then(function(acts) {
+						for (a in acts) {
+							activitiesById.set(a.id, a.name);
+						}
+						Api.listTags().then(function(ts) {
+							for (tag in ts) {
+								tagsById.set(tag.id, tag.name);
+							}
+							lookupLoaded = true;
+							onDone();
+						}).catchError(function(err) {
+							if (onError != null) onError(err) else onDone();
+						});
+					}).catchError(function(err) {
+						if (onError != null) onError(err) else onDone();
+					});
+				}).catchError(function(err) {
+					if (onError != null) onError(err) else onDone();
+				});
+			}).catchError(function(err) {
+				if (onError != null) onError(err) else onDone();
+			});
+		}
+
 		addRow("export.filename", app.exportFilename, function() {
 			Components.inputDialog(app, app.t("export.filename"), app.exportFilename, function(text) {
 				var trimmed = text.trim();
@@ -58,6 +169,32 @@ class ExportScreen {
 				}
 			});
 		});
+
+		addToggleRow("export.date", app.exportIncludeDate, function(v) {
+			app.exportIncludeDate = v;
+			app.render();
+		});
+
+		addToggleRow("export.filterSettings", app.exportIncludeFilter, function(v) {
+			app.exportIncludeFilter = v;
+			app.render();
+		});
+
+		var previewRow = Dom.div("settings-row");
+		previewRow.appendChild(Dom.div("settings-row-label", app.t("export.preview")));
+		var previewInput = cast(Dom.el("input", "text-input"), InputElement);
+		previewInput.readOnly = true;
+		previewInput.value = previewName();
+		previewRow.appendChild(previewInput);
+		content.appendChild(previewRow);
+
+		if (app.exportIncludeFilter && app.hasLogFilter() && !lookupLoaded) {
+			fetchLookup(function() {
+				previewInput.value = previewName();
+			}, function(err) {
+				previewInput.value = previewName();
+			});
+		}
 
 		addRow("export.data", app.t("filter.selectedCount").split("{n}").join(Std.string(app.exportColumns.length)), function() {
 			var sel = app.exportColumns.copy();
@@ -240,53 +377,59 @@ class ExportScreen {
 				return;
 			}
 			var format = app.exportFormat;
-			var ext = format;
-			var name = rawName;
-			if (!name.toLowerCase().endsWith("." + ext)) {
-				name = name + "." + ext;
-			}
 			var settings = app.settings;
 
-			Api.listEntries().then(function(all) {
-				var list = LogCalc.applyFilter(all, app.logFilter);
-				list = list.copy();
-				list.sort(function(a, b) {
-					var sa = LogCalc.effectiveStart(a, app.logRoundMinutes);
-					var sb = LogCalc.effectiveStart(b, app.logRoundMinutes);
-					if (sa < sb) {
-						return settings.exportSort == "descending" ? 1 : -1;
+			var runExport = function(name:String):Void {
+				Api.listEntries().then(function(all) {
+					var list = LogCalc.applyFilter(all, app.logFilter);
+					list = list.copy();
+					list.sort(function(a, b) {
+						var sa = LogCalc.effectiveStart(a, app.logRoundMinutes);
+						var sb = LogCalc.effectiveStart(b, app.logRoundMinutes);
+						if (sa < sb) {
+							return settings.exportSort == "descending" ? 1 : -1;
+						}
+						if (sa > sb) {
+							return settings.exportSort == "descending" ? -1 : 1;
+						}
+						return settings.exportSort == "descending" ? b.id - a.id : a.id - b.id;
+					});
+					var headers = [for (c in cols) c.header];
+					var rows:Array<Array<String>> = [];
+					for (e in list) {
+						rows.push(buildRow(e, cols, settings));
 					}
-					if (sa > sb) {
-						return settings.exportSort == "descending" ? -1 : 1;
+					if (format == "pdf") {
+						var combineLines = settings.pdfCombine ? buildCombineLines(list, settings) : [];
+						var request:PdfExportRequest = {
+							filename: name,
+							title: settings.pdfTitle,
+							headers: headers,
+							rows: rows,
+							paperSize: settings.pdfPaperSize,
+							orientation: settings.pdfOrientation,
+							combineLines: combineLines
+						};
+						Api.savePdfExport(request).then(function(path) {
+							finishExport(name, path);
+						}).catchError(showError);
+					} else {
+						var content = format == "html" ? buildHtml(settings.pdfTitle, headers, rows) : buildCsv(headers, rows);
+						Api.saveExport(name, content).then(function(path) {
+							finishExport(name, path);
+						}).catchError(showError);
 					}
-					return settings.exportSort == "descending" ? b.id - a.id : a.id - b.id;
-				});
-				var headers = [for (c in cols) c.header];
-				var rows:Array<Array<String>> = [];
-				for (e in list) {
-					rows.push(buildRow(e, cols, settings));
-				}
-				if (format == "pdf") {
-					var combineLines = settings.pdfCombine ? buildCombineLines(list, settings) : [];
-					var request:PdfExportRequest = {
-						filename: name,
-						title: settings.pdfTitle,
-						headers: headers,
-						rows: rows,
-						paperSize: settings.pdfPaperSize,
-						orientation: settings.pdfOrientation,
-						combineLines: combineLines
-					};
-					Api.savePdfExport(request).then(function(path) {
-						finishExport(name, path);
-					}).catchError(showError);
-				} else {
-					var content = format == "html" ? buildHtml(settings.pdfTitle, headers, rows) : buildCsv(headers, rows);
-					Api.saveExport(name, content).then(function(path) {
-						finishExport(name, path);
-					}).catchError(showError);
-				}
-			}).catchError(showError);
+				}).catchError(showError);
+			};
+
+			if (app.exportIncludeFilter && app.hasLogFilter() && !lookupLoaded) {
+				fetchLookup(function() {
+					runExport(composeExportName(rawName, app.exportIncludeDate, app.exportIncludeFilter, format, currentFilterParts()));
+				}, showError);
+			} else {
+				var filterParts = app.exportIncludeFilter ? currentFilterParts() : [];
+				runExport(composeExportName(rawName, app.exportIncludeDate, app.exportIncludeFilter, format, filterParts));
+			}
 		}
 
 		var actions:Array<Action> = [

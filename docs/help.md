@@ -338,6 +338,18 @@ On this page log entries can be exported. Only the entries that are currently di
 
 In this input field a file name for export can be entered.
 
+### Date
+
+Adds the current date as a prefix to the file name.
+
+### Filter Settings
+
+Adds the active filter settings (clients, projects, activities, tags and date range) as a suffix to the file name.
+
+### Preview
+
+Shows the resulting file name including date, filter settings and file extension.
+
 ### Data
 
 Opens a dialog box where data columns for the export can be selected.

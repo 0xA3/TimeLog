@@ -58,6 +58,8 @@ class App {
 	public var statsYear:Int = new js.lib.Date().getFullYear();
 
 	public var exportFilename:String = "export";
+	public var exportIncludeDate:Bool = false;
+	public var exportIncludeFilter:Bool = false;
 	public var exportFormat:String = "csv";
 	public var exportAction:String = "save";
 	public var exportColumns:Array<String> = [

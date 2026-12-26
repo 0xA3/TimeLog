@@ -171,6 +171,9 @@ class I18n {
 		"filter.to" => "To",
 
 		"export.filename" => "Filename",
+		"export.date" => "Date",
+		"export.filterSettings" => "Filter Settings",
+		"export.preview" => "Preview",
 		"export.data" => "Data",
 		"export.format" => "Format",
 		"export.action" => "Action",
@@ -497,6 +500,9 @@ class I18n {
 		"filter.to" => "Bis",
 
 		"export.filename" => "Dateiname",
+		"export.date" => "Datum",
+		"export.filterSettings" => "Filtereinstellungen",
+		"export.preview" => "Vorschau",
 		"export.data" => "Daten",
 		"export.format" => "Format",
 		"export.action" => "Aktion",
