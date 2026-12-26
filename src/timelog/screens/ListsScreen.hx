@@ -466,6 +466,16 @@ class ListsScreen {
 					row.addEventListener("click", function(e) {
 						Components.closeDialogs(app);
 						Api.addProjectActivity(projectId, item.id).then(function(_) {
+							if (app.activeTimer != null && app.activeTimer.isPause) {
+								reload();
+								return;
+							}
+							app.selectedActivity = item;
+							if (app.activeTimer != null) {
+								app.activeTimer.activityId = item.id;
+								app.saveTimer();
+							}
+							app.saveSelection();
 							reload();
 						}).catchError(function(err) {
 							app.error(app.t("settings.errorPrefix") + Std.string(err));
@@ -522,6 +532,16 @@ class ListsScreen {
 							projectId: projectId,
 							name: trimmed
 						}).then(function(a) {
+							if (app.activeTimer != null && app.activeTimer.isPause) {
+								reload();
+								return;
+							}
+							app.selectedActivity = a;
+							if (app.activeTimer != null) {
+								app.activeTimer.activityId = a.id;
+								app.saveTimer();
+							}
+							app.saveSelection();
 							reload();
 						}).catchError(function(err) {
 							app.error(app.t("settings.errorPrefix") + Std.string(err));
@@ -558,7 +578,15 @@ class ListsScreen {
 				switch (scope) {
 					case "clients":
 						Api.saveClient({ id: null, name: trimmed }).then(function(c) {
-							reload();
+							if (app.activeTimer == null) {
+								app.selectedClient = c;
+								app.selectedProject = null;
+								app.selectedActivity = null;
+								app.saveSelection();
+								reload();
+							} else {
+								reload();
+							}
 						}).catchError(function(err) {
 							app.error(app.t("settings.errorPrefix") + Std.string(err));
 						});
@@ -569,7 +597,14 @@ class ListsScreen {
 							name: trimmed,
 							hourlyRateCents: null
 						}).then(function(p) {
-							reload();
+							if (app.activeTimer == null) {
+								app.selectedProject = p;
+								app.selectedActivity = null;
+								app.saveSelection();
+								reload();
+							} else {
+								reload();
+							}
 						}).catchError(function(err) {
 							app.error(app.t("settings.errorPrefix") + Std.string(err));
 						});
