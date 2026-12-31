@@ -17,6 +17,8 @@ import timelog.model.Models.Selection;
 import timelog.model.Models.SelectionMemory;
 import timelog.model.Models.Settings;
 import timelog.model.Models.TrayActivity;
+import timelog.model.Models.TrayClient;
+import timelog.model.Models.TrayProject;
 import timelog.model.Models.TrayState;
 import timelog.ui.Components;
 import timelog.ui.Dom;
@@ -87,6 +89,7 @@ class App {
 	};
 
 	public var timerInterval:Null<Int> = null;
+	var trayUpdateSeq:Int = 0;
 
 	var toastEl:Null<Element> = null;
 	var toastTimer:Null<Int> = null;
@@ -365,11 +368,25 @@ class App {
 		if (!Bridge.isAvailable()) {
 			return;
 		}
+		trayUpdateSeq++;
+		var seq = trayUpdateSeq;
+		var clientId:Null<Int> = null;
+		if (activeTimer != null) {
+			clientId = activeTimer.clientId;
+		} else if (selectedClient != null) {
+			clientId = selectedClient.id;
+		} else if (selectedProject != null) {
+			clientId = selectedProject.clientId;
+		}
 		var projectId:Null<Int> = null;
 		if (activeTimer != null) {
 			projectId = activeTimer.projectId;
 		} else if (selectedProject != null) {
 			projectId = selectedProject.id;
+		}
+		var clientName:Null<String> = null;
+		if (clientId != null && selectedClient != null && selectedClient.id == clientId) {
+			clientName = selectedClient.name;
 		}
 		var projectName:Null<String> = null;
 		if (projectId != null && selectedProject != null && selectedProject.id == projectId) {
@@ -382,29 +399,90 @@ class App {
 		} else if (selectedActivity != null) {
 			currentActivityId = selectedActivity.id;
 		}
+		var currentActivityName:Null<String> = null;
+		if (currentActivityId != null && selectedActivity != null && selectedActivity.id == currentActivityId) {
+			currentActivityName = selectedActivity.name;
+		}
 		var lang = I18n.language();
 
-		function send(activities:Array<TrayActivity>):Void {
+		function archivedLabel(name:String, archived:Bool):String {
+			return archived ? name + " (" + t("lists.archivedLabel") + ")" : name;
+		}
+
+		function send(clientList:Array<TrayClient>, projectList:Array<TrayProject>, activities:Array<TrayActivity>, currentClientName:Null<String>, currentProjectName:Null<String>, currentActivityName:Null<String>):Void {
+			if (seq != trayUpdateSeq) {
+				return;
+			}
 			var trayState:TrayState = {
+				clientId: clientId,
+				clientName: currentClientName,
+				clients: clientList,
+				projects: projectList,
 				projectId: projectId,
-				projectName: projectName,
+				projectName: currentProjectName,
 				activities: activities,
 				currentActivityId: currentActivityId,
+				currentActivityName: currentActivityName,
 				timerStatus: status,
 				language: lang
 			};
 			Api.updateTrayMenu(trayState).catchError(function(err) {});
 		}
 
-		if (projectId == null) {
-			send([]);
-			return;
-		}
-		Api.listActivities(projectId).then(function(acts) {
-			var list:Array<TrayActivity> = [for (a in acts) { id: a.id, name: a.name }];
-			send(list);
+		Api.listClients(settings.showArchive).then(function(clientRows) {
+			if (seq != trayUpdateSeq) {
+				return;
+			}
+			var clients:Array<TrayClient> = [];
+			var resolvedClientName = clientName;
+			for (c in clientRows) {
+				var label = archivedLabel(c.name, c.archived);
+				clients.push({ id: c.id, name: label });
+				if (clientId != null && c.id == clientId) {
+					resolvedClientName = c.name;
+				}
+			}
+			if (clientId == null) {
+				send(clients, [], [], resolvedClientName, null, currentActivityName);
+				return;
+			}
+			Api.listProjects(clientId, settings.showArchive).then(function(projectRows) {
+				if (seq != trayUpdateSeq) {
+					return;
+				}
+				var projects:Array<TrayProject> = [];
+				var resolvedProjectName = projectName;
+				for (p in projectRows) {
+					var label = archivedLabel(p.name, p.archived);
+					projects.push({ id: p.id, name: label });
+					if (projectId != null && p.id == projectId) {
+						resolvedProjectName = p.name;
+					}
+				}
+				if (projectId == null) {
+					send(clients, projects, [], resolvedClientName, resolvedProjectName, currentActivityName);
+					return;
+				}
+				Api.listActivities(projectId).then(function(acts) {
+					if (seq != trayUpdateSeq) {
+						return;
+					}
+					var list:Array<TrayActivity> = [for (a in acts) { id: a.id, name: a.name }];
+					var resolvedActivityName = currentActivityName;
+					for (a in acts) {
+						if (currentActivityId != null && a.id == currentActivityId) {
+							resolvedActivityName = a.name;
+						}
+					}
+					send(clients, projects, list, resolvedClientName, resolvedProjectName, resolvedActivityName);
+				}).catchError(function(err) {
+					send(clients, projects, [], resolvedClientName, resolvedProjectName, currentActivityName);
+				});
+			}).catchError(function(err) {
+				send(clients, [], [], resolvedClientName, projectName, currentActivityName);
+			});
 		}).catchError(function(err) {
-			send([]);
+			send([], [], [], clientName, projectName, currentActivityName);
 		});
 	}
 
@@ -444,8 +522,94 @@ class App {
 				if (raw != null) {
 					traySelectActivity(Std.int(raw));
 				}
+			case "client":
+				var rawClient:Dynamic = Reflect.field(payload, "clientId");
+				if (rawClient != null) {
+					traySelectClient(Std.int(rawClient));
+				}
+			case "project":
+				var rawProject:Dynamic = Reflect.field(payload, "projectId");
+				if (rawProject != null) {
+					traySelectProject(Std.int(rawProject));
+				}
 			default:
 		}
+	}
+
+	function traySelectClient(clientId:Int):Void {
+		if (activeTimer != null) {
+			toast(t("main.onlyActivity"));
+			return;
+		}
+		if (!Bridge.isAvailable()) {
+			return;
+		}
+		Api.listClients(settings.showArchive).then(function(clients) {
+			var found:Null<Client> = null;
+			for (c in clients) {
+				if (c.id == clientId) {
+					found = c;
+				}
+			}
+			if (found == null) {
+				return;
+			}
+			var changed = selectedClient == null || selectedClient.id != found.id;
+			selectedClient = found;
+			if (changed) {
+				selectedProject = null;
+				selectedActivity = null;
+				restoreRememberedForClient(found.id, function() {
+					saveSelection();
+					render();
+				});
+			} else {
+				saveSelection();
+				render();
+			}
+		}).catchError(function(err) {
+			error(t("settings.errorPrefix") + Std.string(err));
+		});
+	}
+
+	function traySelectProject(projectId:Int):Void {
+		if (activeTimer != null) {
+			toast(t("main.onlyActivity"));
+			return;
+		}
+		if (selectedClient == null) {
+			error(t("main.selectClientFirst"));
+			return;
+		}
+		if (!Bridge.isAvailable()) {
+			return;
+		}
+		var clientId = selectedClient.id;
+		Api.listProjects(clientId, settings.showArchive).then(function(projects) {
+			var found:Null<Project> = null;
+			for (p in projects) {
+				if (p.id == projectId) {
+					found = p;
+				}
+			}
+			if (found == null) {
+				return;
+			}
+			var changed = selectedProject == null || selectedProject.id != found.id;
+			selectedProject = found;
+			if (changed) {
+				selectedActivity = null;
+				restoreRememberedActivity(found.id, function() {
+					saveSelection();
+					render();
+				});
+			} else {
+				saveSelection();
+				render();
+			}
+		}).catchError(function(err) {
+			error(t("settings.errorPrefix") + Std.string(err));
+		});
 	}
 
 	function traySelectActivity(activityId:Int):Void {

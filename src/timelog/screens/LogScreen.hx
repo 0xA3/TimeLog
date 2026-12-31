@@ -448,6 +448,7 @@ class LogScreen {
 					}
 					CsvImport.importCsv(app, text, function(imported, skipped) {
 						app.toast(app.t("log.imported").split("{imported}").join(Std.string(imported)).split("{skipped}").join(Std.string(skipped)));
+						app.updateTrayMenu();
 						load();
 					}, function(errMsg) {
 						app.error(app.t("settings.errorPrefix") + errMsg);

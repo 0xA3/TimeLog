@@ -89,16 +89,31 @@ typedef EntryDraft = {
 	var isPause:Bool;
 }
 
+typedef TrayClient = {
+	var id:Int;
+	var name:String;
+}
+
+typedef TrayProject = {
+	var id:Int;
+	var name:String;
+}
+
 typedef TrayActivity = {
 	var id:Int;
 	var name:String;
 }
 
 typedef TrayState = {
+	var clientId:Null<Int>;
+	var clientName:Null<String>;
+	var clients:Array<TrayClient>;
+	var projects:Array<TrayProject>;
 	var projectId:Null<Int>;
 	var projectName:Null<String>;
 	var activities:Array<TrayActivity>;
 	var currentActivityId:Null<Int>;
+	var currentActivityName:Null<String>;
 	var timerStatus:String;
 	var language:String;
 }

@@ -49,57 +49,152 @@ pub fn update_tray_theme_icon(app: &AppHandle, theme: Theme) {
     }
 }
 
-fn labels(language: Option<&str>) -> (&'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str) {
+struct Labels {
+    show: &'static str,
+    start: &'static str,
+    pause: &'static str,
+    stop: &'static str,
+    clients: &'static str,
+    no_clients: &'static str,
+    projects: &'static str,
+    no_projects: &'static str,
+    activities: &'static str,
+    no_activities: &'static str,
+    quit: &'static str,
+}
+
+fn labels(language: Option<&str>) -> Labels {
     if language == Some("de") {
-        (
-            "Anzeigen",
-            "Start",
-            "Pause",
-            "Stopp",
-            "Tätigkeiten",
-            "Keine Tätigkeiten",
-            "Beenden",
-        )
+        Labels {
+            show: "Anzeigen",
+            start: "Start",
+            pause: "Pause",
+            stop: "Stopp",
+            clients: "Kunden",
+            no_clients: "Keine Kunden",
+            projects: "Projekte",
+            no_projects: "Keine Projekte",
+            activities: "Tätigkeiten",
+            no_activities: "Keine Tätigkeiten",
+            quit: "Beenden",
+        }
     } else {
-        (
-            "Show",
-            "Start",
-            "Pause",
-            "Stop",
-            "Activities",
-            "No activities",
-            "Quit",
-        )
+        Labels {
+            show: "Show",
+            start: "Start",
+            pause: "Pause",
+            stop: "Stop",
+            clients: "Clients",
+            no_clients: "No clients",
+            projects: "Projects",
+            no_projects: "No projects",
+            activities: "Activities",
+            no_activities: "No activities",
+            quit: "Quit",
+        }
+    }
+}
+
+fn submenu_title(label: &str, name: Option<&str>) -> String {
+    match name {
+        Some(name) if !name.trim().is_empty() => format!("{label}: {name}"),
+        _ => label.to_string(),
     }
 }
 
 fn build_menu(app: &AppHandle, state: &TrayState) -> tauri::Result<Menu<Wry>> {
-    let (show_label, start_label, pause_label, stop_label, activities_label, no_activities_label, quit_label) =
-        labels(state.language.as_deref());
+    let labels = labels(state.language.as_deref());
 
-    let show = MenuItem::with_id(app, "show", show_label, true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", labels.show, true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
 
     let status = state.timer_status.as_str();
     let idle = status.is_empty() || status == "idle";
     let running = status == "running";
     let paused = status == "paused";
+    let selection_enabled = !is_recording_status(status);
 
-    let start = MenuItem::with_id(app, "start", start_label, idle || paused, None::<&str>)?;
-    let pause = MenuItem::with_id(app, "pause", pause_label, running, None::<&str>)?;
-    let stop = MenuItem::with_id(app, "stop", stop_label, running || paused, None::<&str>)?;
+    let start = MenuItem::with_id(app, "start", labels.start, idle || paused, None::<&str>)?;
+    let pause = MenuItem::with_id(app, "pause", labels.pause, running, None::<&str>)?;
+    let stop = MenuItem::with_id(app, "stop", labels.stop, running || paused, None::<&str>)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
 
-    let submenu_title = match state.project_name.as_deref() {
-        Some(name) if !name.trim().is_empty() => format!("{activities_label}: {name}"),
-        _ => activities_label.to_string(),
-    };
+    let mut client_items: Vec<CheckMenuItem<Wry>> = Vec::new();
+    if state.clients.is_empty() {
+        client_items.push(CheckMenuItem::with_id(
+            app,
+            "no_clients",
+            labels.no_clients,
+            false,
+            false,
+            None::<&str>,
+        )?);
+    } else {
+        for client in &state.clients {
+            let id = format!("client_{}", client.id);
+            let checked = state.client_id == Some(client.id);
+            client_items.push(CheckMenuItem::with_id(
+                app,
+                id,
+                client.name.as_str(),
+                selection_enabled,
+                checked,
+                None::<&str>,
+            )?);
+        }
+    }
+    let client_refs: Vec<&dyn IsMenuItem<Wry>> = client_items
+        .iter()
+        .map(|item| item as &dyn IsMenuItem<Wry>)
+        .collect();
+    let clients = Submenu::with_items(
+        app,
+        submenu_title(labels.clients, state.client_name.as_deref()),
+        selection_enabled,
+        &client_refs,
+    )?;
+
+    let mut project_items: Vec<CheckMenuItem<Wry>> = Vec::new();
+    if state.projects.is_empty() {
+        project_items.push(CheckMenuItem::with_id(
+            app,
+            "no_projects",
+            labels.no_projects,
+            false,
+            false,
+            None::<&str>,
+        )?);
+    } else {
+        for project in &state.projects {
+            let id = format!("project_{}", project.id);
+            let checked = state.project_id == Some(project.id);
+            project_items.push(CheckMenuItem::with_id(
+                app,
+                id,
+                project.name.as_str(),
+                selection_enabled,
+                checked,
+                None::<&str>,
+            )?);
+        }
+    }
+    let project_refs: Vec<&dyn IsMenuItem<Wry>> = project_items
+        .iter()
+        .map(|item| item as &dyn IsMenuItem<Wry>)
+        .collect();
+    let projects = Submenu::with_items(
+        app,
+        submenu_title(labels.projects, state.project_name.as_deref()),
+        selection_enabled,
+        &project_refs,
+    )?;
+
     let mut activity_items: Vec<CheckMenuItem<Wry>> = Vec::new();
     if state.activities.is_empty() {
         activity_items.push(CheckMenuItem::with_id(
             app,
             "no_activities",
-            no_activities_label,
+            labels.no_activities,
             false,
             false,
             None::<&str>,
@@ -122,10 +217,15 @@ fn build_menu(app: &AppHandle, state: &TrayState) -> tauri::Result<Menu<Wry>> {
         .iter()
         .map(|item| item as &dyn IsMenuItem<Wry>)
         .collect();
-    let activities = Submenu::with_items(app, submenu_title, true, &activity_refs)?;
+    let activities = Submenu::with_items(
+        app,
+        submenu_title(labels.activities, state.current_activity_name.as_deref()),
+        true,
+        &activity_refs,
+    )?;
 
     let sep3 = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", quit_label, true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", labels.quit, true, None::<&str>)?;
 
     let items: Vec<&dyn IsMenuItem<Wry>> = vec![
         &show,
@@ -134,6 +234,8 @@ fn build_menu(app: &AppHandle, state: &TrayState) -> tauri::Result<Menu<Wry>> {
         &pause,
         &stop,
         &sep2,
+        &clients,
+        &projects,
         &activities,
         &sep3,
         &quit,
@@ -167,6 +269,22 @@ pub fn create_tray(app: &AppHandle, initial_state: &TrayState) -> tauri::Result<
                 "quit" => app.exit(0),
                 "start" | "pause" | "stop" => {
                     let _ = app.emit("tray-action", json!({ "action": id }));
+                }
+                other if other.starts_with("client_") => {
+                    if let Ok(client_id) = other["client_".len()..].parse::<i64>() {
+                        let _ = app.emit(
+                            "tray-action",
+                            json!({ "action": "client", "clientId": client_id }),
+                        );
+                    }
+                }
+                other if other.starts_with("project_") => {
+                    if let Ok(project_id) = other["project_".len()..].parse::<i64>() {
+                        let _ = app.emit(
+                            "tray-action",
+                            json!({ "action": "project", "projectId": project_id }),
+                        );
+                    }
                 }
                 other if other.starts_with("activity_") => {
                     if let Ok(activity_id) = other["activity_".len()..].parse::<i64>() {

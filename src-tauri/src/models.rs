@@ -88,6 +88,20 @@ pub struct Entry {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+pub struct TrayClient {
+    pub id: i64,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TrayProject {
+    pub id: i64,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct TrayActivity {
     pub id: i64,
     pub name: String,
@@ -96,10 +110,15 @@ pub struct TrayActivity {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct TrayState {
+    pub client_id: Option<i64>,
+    pub client_name: Option<String>,
+    pub clients: Vec<TrayClient>,
+    pub projects: Vec<TrayProject>,
     pub project_id: Option<i64>,
     pub project_name: Option<String>,
     pub activities: Vec<TrayActivity>,
     pub current_activity_id: Option<i64>,
+    pub current_activity_name: Option<String>,
     pub timer_status: String,
     pub language: Option<String>,
 }
@@ -107,10 +126,15 @@ pub struct TrayState {
 impl Default for TrayState {
     fn default() -> Self {
         Self {
+            client_id: None,
+            client_name: None,
+            clients: Vec::new(),
+            projects: Vec::new(),
             project_id: None,
             project_name: None,
             activities: Vec::new(),
             current_activity_id: None,
+            current_activity_name: None,
             timer_status: "idle".to_string(),
             language: None,
         }

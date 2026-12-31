@@ -18,7 +18,7 @@ XA3 TimeLog is a desktop time-tracking application for Windows, built with **Hax
 - **File manager**: browse exports and backups, show CSV/HTML content, open/show in folder/copy path, rename and delete files.
 - **WiFi transfer**: local HTTP server to download exports/backups from other devices in the same network, optional password protection, configurable port and share/copy URL.
 - **JSON API**: optional local HTTP API (`/api/v1`) with bearer-token auth for reading/writing clients, projects, activities, tags and entries, setting the selection, controlling the timer, querying summaries, downloading exports/backups and streaming state changes via SSE. Includes an OpenAPI document at `/api/v1/openapi.json`.
-- **System tray**: Show window, Start/Pause/Stop timer, current project's activity submenu and Quit. Closing the window hides it to the tray.
+- **System tray**: Show window, Start/Pause/Stop timer, client/project/activity selection submenus and Quit. Closing the window hides it to the tray.
 - **Help**: in-app documentation rendered from `docs/help.md`.
 
 ## Technology Stack

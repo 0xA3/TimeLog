@@ -148,7 +148,7 @@ app/
   includes event listen/unlisten and window defaults; `core:window:allow-close`
   is also listed. Adding new JS APIs may need additional permissions.
 
-### Database (SQLite, schema v2)
+### Database (SQLite, schema v3)
 
 Tables (`db.rs`):
 
@@ -167,11 +167,16 @@ formatting happen in the Haxe frontend (`Format`, `LogCalc`). Hourly rates and
 turnover are handled in cents; turnover cents =
 `hourly_rate_cents * duration_ms / 3600000` (pause entries excluded).
 
-Migrations: `db.rs::init()` creates schema v2 for a fresh DB and runs
+Migrations: `db.rs::init()` creates schema v2 tables for a fresh DB and runs
 `migrate_to_v2()` from v1 (old project-scoped activities) preserving entries
-and creating `project_activities` links. Bump `SCHEMA_VERSION` and add a
-migration for any further schema change; never edit existing migrations in a
-breaking way.
+and creating `project_activities` links, then `migrate_to_v3()` which merges
+duplicate clients/projects by trimmed case-insensitive name while preserving
+projects, entries, links, selection, active timer, selection memory and log
+filter references. Bump `SCHEMA_VERSION` and add a migration for any further
+schema change; never edit existing migrations in a breaking way.
+Client and project names are unique per scope (client names globally, project
+names per client): `save_client`/`save_project` reuse an existing entry when
+creating by name and reject rename collisions.
 
 Backup/restore uses `rusqlite::backup`; restore calls `Storage::init()` after
 copying, so old backups migrate automatically. `reset_database` clears all
@@ -333,16 +338,20 @@ lists/log data, `active_timer` and `selection`, but keeps the `settings` JSON.
     WiFi screen stops the current server first.
 - **System tray** (`tray.rs`, `App.updateTrayMenu`):
   - Tray id `main-tray`; right-click menu: Show; Start (also continues a
-    paused recording), Pause (enabled while running), Stop; Activities:
-    <project> submenu (CheckMenuItem per project-linked activity, current
-    checked); Quit. Labels localised EN/DE from `TrayState.language`.
+    paused recording), Pause (enabled while running), Stop; Clients: <client>,
+    Projects: <project> (projects of the current client), and Activities:
+    <activity> submenus (CheckMenuItem per entry, current checked); Quit.
+    Client/project submenus are disabled while a recording is active; labels
+    localised EN/DE from `TrayState.language`.
   - Frontend pushes `TrayState` (`update_tray_menu` command) whenever
-    selection, project, activities, settings, or timer state changes; backend
-    rebuilds menu and icon. Menu actions emit `tray-action`:
-    `{"action":"start"|"pause"|"stop"}` or
+    selection, clients, projects, activities, settings, or timer state changes;
+    backend rebuilds menu and icon. Menu actions emit `tray-action`:
+    `{"action":"start"|"pause"|"stop"}`,
+    `{"action":"client","clientId":<id>}`,
+    `{"action":"project","projectId":<id>}` or
     `{"action":"activity","activityId":<id>}`. Frontend handles them in
-    `App.handleTrayAction` and reuses MainScreen timer logic. Show and Quit are
-    handled directly in Rust.
+    `App.handleTrayAction` and reuses MainScreen timer logic and selection
+    memory restoration. Show and Quit are handled directly in Rust.
   - Tray icons (32×32, embedded with `include_bytes!`):
     `tray-light.png` (white T on black) for light mode,
     `tray-dark.png` (black T on white) for dark mode,

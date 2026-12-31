@@ -1,10 +1,11 @@
 ﻿use crate::models::*;
 use rusqlite::{params, Connection, OptionalExtension};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-const SCHEMA_VERSION: i64 = 2;
+const SCHEMA_VERSION: i64 = 3;
 const SETTINGS_KEY: &str = "settings";
 const ACTIVE_TIMER_KEY: &str = "active_timer";
 const SELECTION_KEY: &str = "selection";
@@ -69,6 +70,21 @@ pub fn migrate_legacy_data(old_dir: &Path, new_dir: &Path) -> Result<(), String>
 
 fn map_row_bool(v: i64) -> bool {
     v != 0
+}
+
+fn normalize_name(name: &str) -> String {
+    name.trim().to_lowercase()
+}
+
+fn remap_ids(ids: &[i64], remap: &HashMap<i64, i64>) -> Vec<i64> {
+    let mut out = Vec::new();
+    for id in ids {
+        let mapped = remap.get(id).copied().unwrap_or(*id);
+        if !out.contains(&mapped) {
+            out.push(mapped);
+        }
+    }
+    out
 }
 
 impl Storage {
@@ -187,11 +203,15 @@ impl Storage {
             .map_err(|e| e.to_string())?;
         if version == 0 {
             self.create_schema_v2()?;
-            self.conn
-                .pragma_update(None, "user_version", SCHEMA_VERSION)
-                .map_err(|e| e.to_string())?;
-        } else if version < SCHEMA_VERSION {
-            self.migrate_to_v2()?;
+        } else {
+            if version < 2 {
+                self.migrate_to_v2()?;
+            }
+            if version < 3 {
+                self.migrate_to_v3()?;
+            }
+        }
+        if version < SCHEMA_VERSION {
             self.conn
                 .pragma_update(None, "user_version", SCHEMA_VERSION)
                 .map_err(|e| e.to_string())?;
@@ -305,6 +325,224 @@ impl Storage {
                  PRAGMA foreign_keys = ON;",
             )
             .map_err(|e| e.to_string())
+    }
+
+    /// v3 merges clients and projects that share the same trimmed,
+    /// case-insensitive name, preserving their projects, entries and selection.
+    fn migrate_to_v3(&self) -> Result<(), String> {
+        let mut log_filter = self.get_log_filter()?;
+        self.conn
+            .execute_batch("BEGIN;")
+            .map_err(|e| e.to_string())?;
+        let result = (|| -> Result<(), String> {
+            let mut client_remap: HashMap<i64, i64> = HashMap::new();
+            let mut clients: Vec<(i64, String, bool)> = Vec::new();
+            {
+                let mut stmt = self
+                    .conn
+                    .prepare("SELECT id, name, archived FROM clients ORDER BY id")
+                    .map_err(|e| e.to_string())?;
+                let rows = stmt
+                    .query_map([], |row| {
+                        Ok((
+                            row.get::<_, i64>(0)?,
+                            row.get::<_, String>(1)?,
+                            map_row_bool(row.get::<_, i64>(2)?),
+                        ))
+                    })
+                    .map_err(|e| e.to_string())?;
+                for row in rows {
+                    clients.push(row.map_err(|e| e.to_string())?);
+                }
+            }
+            let mut client_groups: HashMap<String, Vec<(i64, String, bool)>> = HashMap::new();
+            for client in clients {
+                client_groups
+                    .entry(normalize_name(&client.1))
+                    .or_default()
+                    .push(client);
+            }
+            let mut duplicate_clients: Vec<Vec<(i64, String, bool)>> = client_groups
+                .into_values()
+                .filter(|group| group.len() > 1)
+                .collect();
+            duplicate_clients.sort_by_key(|group| group.iter().map(|c| c.0).min().unwrap_or(0));
+            for group in duplicate_clients {
+                let canonical_id = group[0].0;
+                let all_archived = group.iter().all(|client| client.2);
+                self.conn
+                    .execute(
+                        "UPDATE clients SET archived = ?1 WHERE id = ?2",
+                        params![all_archived as i64, canonical_id],
+                    )
+                    .map_err(|e| e.to_string())?;
+                for (duplicate_id, _, _) in group.iter().skip(1) {
+                    self.conn
+                        .execute(
+                            "UPDATE projects SET client_id = ?1 WHERE client_id = ?2",
+                            params![canonical_id, duplicate_id],
+                        )
+                        .map_err(|e| e.to_string())?;
+                    self.conn
+                        .execute("DELETE FROM clients WHERE id = ?1", params![duplicate_id])
+                        .map_err(|e| e.to_string())?;
+                    client_remap.insert(*duplicate_id, canonical_id);
+                }
+            }
+
+            let mut project_remap: HashMap<i64, i64> = HashMap::new();
+            let mut projects: Vec<(i64, i64, String, bool, Option<i64>)> = Vec::new();
+            {
+                let mut stmt = self
+                    .conn
+                    .prepare(
+                        "SELECT id, client_id, name, archived, hourly_rate_cents
+                         FROM projects ORDER BY id",
+                    )
+                    .map_err(|e| e.to_string())?;
+                let rows = stmt
+                    .query_map([], |row| {
+                        Ok((
+                            row.get::<_, i64>(0)?,
+                            row.get::<_, i64>(1)?,
+                            row.get::<_, String>(2)?,
+                            map_row_bool(row.get::<_, i64>(3)?),
+                            row.get::<_, Option<i64>>(4)?,
+                        ))
+                    })
+                    .map_err(|e| e.to_string())?;
+                for row in rows {
+                    projects.push(row.map_err(|e| e.to_string())?);
+                }
+            }
+            let mut project_groups: HashMap<(i64, String), Vec<(i64, i64, String, bool, Option<i64>)>> =
+                HashMap::new();
+            for project in projects {
+                project_groups
+                    .entry((project.1, normalize_name(&project.2)))
+                    .or_default()
+                    .push(project);
+            }
+            let mut duplicate_projects: Vec<Vec<(i64, i64, String, bool, Option<i64>)>> =
+                project_groups
+                    .into_values()
+                    .filter(|group| group.len() > 1)
+                    .collect();
+            duplicate_projects.sort_by_key(|group| group.iter().map(|p| p.0).min().unwrap_or(0));
+            for group in duplicate_projects {
+                let canonical_id = group[0].0;
+                let all_archived = group.iter().all(|project| project.3);
+                let merged_rate = group.iter().find_map(|project| project.4).or(group[0].4);
+                self.conn
+                    .execute(
+                        "UPDATE projects
+                         SET archived = ?1, hourly_rate_cents = ?2
+                         WHERE id = ?3",
+                        params![all_archived as i64, merged_rate, canonical_id],
+                    )
+                    .map_err(|e| e.to_string())?;
+                for (duplicate_id, _, _, _, _) in group.iter().skip(1) {
+                    self.conn
+                        .execute(
+                            "INSERT OR IGNORE INTO project_activities (project_id, activity_id)
+                             SELECT ?1, activity_id FROM project_activities WHERE project_id = ?2",
+                            params![canonical_id, duplicate_id],
+                        )
+                        .map_err(|e| e.to_string())?;
+                    self.conn
+                        .execute(
+                            "UPDATE entries SET project_id = ?1 WHERE project_id = ?2",
+                            params![canonical_id, duplicate_id],
+                        )
+                        .map_err(|e| e.to_string())?;
+                    self.conn
+                        .execute("DELETE FROM projects WHERE id = ?1", params![duplicate_id])
+                        .map_err(|e| e.to_string())?;
+                    project_remap.insert(*duplicate_id, canonical_id);
+                }
+            }
+            self.cleanup_orphan_activities()?;
+
+            if !client_remap.is_empty() || !project_remap.is_empty() {
+                let mut selection = self.get_selection()?;
+                let mut selection_changed = false;
+                if let Some(client_id) = selection.client_id {
+                    if let Some(mapped) = client_remap.get(&client_id) {
+                        selection.client_id = Some(*mapped);
+                        selection_changed = true;
+                    }
+                }
+                if let Some(project_id) = selection.project_id {
+                    if let Some(mapped) = project_remap.get(&project_id) {
+                        selection.project_id = Some(*mapped);
+                        selection_changed = true;
+                    }
+                }
+                if selection_changed {
+                    self.save_selection(selection)?;
+                }
+
+                if let Some(mut timer) = self.get_active_timer()? {
+                    let mut timer_changed = false;
+                    if let Some(mapped) = client_remap.get(&timer.client_id) {
+                        timer.client_id = *mapped;
+                        timer_changed = true;
+                    }
+                    if let Some(mapped) = project_remap.get(&timer.project_id) {
+                        timer.project_id = *mapped;
+                        timer_changed = true;
+                    }
+                    if timer_changed {
+                        self.save_active_timer(timer)?;
+                    }
+                }
+
+                let memory = self.load_selection_memory_raw()?;
+                let mut project_memory = HashMap::new();
+                for (client_id, project_id) in &memory.projects {
+                    if !client_remap.contains_key(client_id) {
+                        let project_id = project_remap.get(project_id).copied().unwrap_or(*project_id);
+                        project_memory.insert(*client_id, project_id);
+                    }
+                }
+                for (client_id, project_id) in &memory.projects {
+                    if let Some(mapped_client) = client_remap.get(client_id) {
+                        let project_id = project_remap.get(project_id).copied().unwrap_or(*project_id);
+                        project_memory.entry(*mapped_client).or_insert(project_id);
+                    }
+                }
+                let mut activity_memory = HashMap::new();
+                for (project_id, activity_id) in &memory.activities {
+                    if !project_remap.contains_key(project_id) {
+                        activity_memory.insert(*project_id, *activity_id);
+                    }
+                }
+                for (project_id, activity_id) in &memory.activities {
+                    if let Some(mapped_project) = project_remap.get(project_id) {
+                        activity_memory.entry(*mapped_project).or_insert(*activity_id);
+                    }
+                }
+                self.store_selection_memory(&SelectionMemory {
+                    projects: project_memory,
+                    activities: activity_memory,
+                })?;
+
+                log_filter.client_ids = remap_ids(&log_filter.client_ids, &client_remap);
+                log_filter.project_ids = remap_ids(&log_filter.project_ids, &project_remap);
+                self.save_log_filter(log_filter)?;
+            }
+            Ok(())
+        })();
+        match result {
+            Ok(()) => self
+                .conn
+                .execute_batch("COMMIT;")
+                .map_err(|e| e.to_string()),
+            Err(err) => {
+                let _ = self.conn.execute_batch("ROLLBACK;");
+                Err(err)
+            }
+        }
     }
 
     fn validate_name(name: &str, kind: &str) -> Result<String, String> {
@@ -446,8 +684,24 @@ impl Storage {
             .ok_or_else(|| format!("Client {id} not found"))
     }
 
+    fn find_client_by_name(&self, name: &str, exclude_id: Option<i64>) -> Result<Option<Client>, String> {
+        let key = normalize_name(name);
+        for client in self.list_clients(true)? {
+            if Some(client.id) != exclude_id && normalize_name(&client.name) == key {
+                return Ok(Some(client));
+            }
+        }
+        Ok(None)
+    }
+
     pub fn save_client(&self, input: ClientInput) -> Result<Client, String> {
         let name = Self::validate_name(&input.name, "Client")?;
+        if let Some(existing) = self.find_client_by_name(&name, input.id)? {
+            if input.id.is_none() {
+                return Ok(existing);
+            }
+            return Err(format!("Client '{}' already exists", existing.name));
+        }
         match input.id {
             Some(id) => {
                 let changed = self
@@ -578,6 +832,21 @@ impl Storage {
             .ok_or_else(|| format!("Project {id} not found"))
     }
 
+    fn find_project_by_name(
+        &self,
+        client_id: i64,
+        name: &str,
+        exclude_id: Option<i64>,
+    ) -> Result<Option<Project>, String> {
+        let key = normalize_name(name);
+        for project in self.list_projects(client_id, true)? {
+            if Some(project.id) != exclude_id && normalize_name(&project.name) == key {
+                return Ok(Some(project));
+            }
+        }
+        Ok(None)
+    }
+
     pub fn save_project(&self, input: ProjectInput) -> Result<Project, String> {
         let name = Self::validate_name(&input.name, "Project")?;
         if !self.client_exists(input.client_id)? {
@@ -587,6 +856,15 @@ impl Storage {
             if rate < 0 {
                 return Err("Hourly rate must not be negative".to_string());
             }
+        }
+        if let Some(existing) = self.find_project_by_name(input.client_id, &name, input.id)? {
+            if input.id.is_none() {
+                return Ok(existing);
+            }
+            return Err(format!(
+                "Project '{}' already exists for this client",
+                existing.name
+            ));
         }
         match input.id {
             Some(id) => {
@@ -2208,6 +2486,149 @@ mod tests {
         assert_eq!(remaining_all.len(), 1);
         assert_eq!(remaining_all[0].id, debugging.id);
         assert!(storage.list_entries().unwrap().is_empty());
+        fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn duplicate_client_and_project_names_are_prevented() {
+        let dir = temp_dir("dedupe-create");
+        let storage = Storage::open_in_memory(&dir).unwrap();
+        let client = storage
+            .save_client(ClientInput {
+                id: None,
+                name: "CodinGame".to_string(),
+            })
+            .unwrap();
+        let reused = storage
+            .save_client(ClientInput {
+                id: None,
+                name: " codinGame ".to_string(),
+            })
+            .unwrap();
+        assert_eq!(reused.id, client.id);
+        assert_eq!(storage.list_clients(true).unwrap().len(), 1);
+
+        let other = storage
+            .save_client(ClientInput {
+                id: None,
+                name: "Other".to_string(),
+            })
+            .unwrap();
+        assert!(storage
+            .save_client(ClientInput {
+                id: Some(other.id),
+                name: "CODINGAME".to_string(),
+            })
+            .is_err());
+
+        let project = storage
+            .save_project(ProjectInput {
+                id: None,
+                client_id: client.id,
+                name: "Task".to_string(),
+                hourly_rate_cents: None,
+            })
+            .unwrap();
+        let reused_project = storage
+            .save_project(ProjectInput {
+                id: None,
+                client_id: client.id,
+                name: " task ".to_string(),
+                hourly_rate_cents: None,
+            })
+            .unwrap();
+        assert_eq!(reused_project.id, project.id);
+        assert_eq!(storage.list_projects(client.id, true).unwrap().len(), 1);
+
+        let other_project = storage
+            .save_project(ProjectInput {
+                id: None,
+                client_id: client.id,
+                name: "Other".to_string(),
+                hourly_rate_cents: None,
+            })
+            .unwrap();
+        assert!(storage
+            .save_project(ProjectInput {
+                id: Some(other_project.id),
+                client_id: client.id,
+                name: "TASK".to_string(),
+                hourly_rate_cents: None,
+            })
+            .is_err());
+        fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn migrates_v2_database_merging_duplicate_names() {
+        let dir = temp_dir("dedupe-migrate");
+        let db_path = dir.join("v2.db");
+        let storage = Storage::open(&db_path).unwrap();
+        storage
+            .conn
+            .execute_batch(
+                r#"INSERT INTO clients (id, name, archived, created_at) VALUES
+                        (10, 'CodinGame', 1, 1),
+                        (11, ' codinGame ', 0, 2),
+                        (12, 'Other', 0, 3);
+                    INSERT INTO projects (id, client_id, name, hourly_rate_cents, archived, created_at) VALUES
+                        (100, 10, 'Same', NULL, 1, 1),
+                        (101, 11, ' same ', 500, 0, 2),
+                        (102, 11, 'Unique', NULL, 0, 3);
+                    INSERT INTO activities (id, name, created_at) VALUES (200, 'Work', 1);
+                    INSERT INTO project_activities (project_id, activity_id) VALUES
+                        (100, 200), (101, 200), (102, 200);
+                    INSERT INTO entries (id, project_id, activity_id, start_ms, end_ms, notes, is_pause, created_at)
+                        VALUES (300, 101, 200, 1000, 2000, 'keep', 0, 1);
+                    INSERT INTO settings (key, value) VALUES
+                        ('selection', '{"clientId":11,"projectId":101,"activityId":200}'),
+                        ('active_timer', '{"clientId":11,"projectId":101,"activityId":200,"startMs":1000,"tagIds":[],"notes":"","isPause":false,"pausedActivityId":null,"pausedTagIds":[],"pausedNotes":""}'),
+                        ('selection_memory', '{"projects":{"11":101},"activities":{"101":200}}'),
+                        ('log_filter', '{"clientIds":[11],"projectIds":[101,102],"activityIds":[200],"tagIds":[],"fromMs":null,"toMs":null}');
+                    PRAGMA user_version = 2;"#,
+            )
+            .unwrap();
+        drop(storage);
+
+        let storage = Storage::open(&db_path).unwrap();
+        let clients = storage.list_clients(true).unwrap();
+        assert_eq!(clients.len(), 2);
+        let codin = clients.iter().find(|c| c.id == 10).unwrap();
+        assert_eq!(codin.name, "CodinGame");
+        assert!(!codin.archived);
+        assert!(clients.iter().all(|c| c.id != 11));
+
+        let projects = storage.list_projects(10, true).unwrap();
+        assert_eq!(projects.len(), 2);
+        let same = projects.iter().find(|p| p.id == 100).unwrap();
+        assert_eq!(same.name, "Same");
+        assert_eq!(same.hourly_rate_cents, Some(500));
+        assert!(!same.archived);
+        assert!(projects.iter().any(|p| p.name == "Unique"));
+        assert!(projects.iter().all(|p| p.id != 101));
+
+        let entries = storage.list_entries().unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].project_id, 100);
+        assert_eq!(entries[0].client_id, 10);
+        assert_eq!(entries[0].notes, "keep");
+        let linked = storage.list_activities(100).unwrap();
+        assert_eq!(linked.len(), 1);
+        assert_eq!(linked[0].id, 200);
+
+        let selection = storage.get_selection().unwrap();
+        assert_eq!(selection.client_id, Some(10));
+        assert_eq!(selection.project_id, Some(100));
+        assert_eq!(selection.activity_id, Some(200));
+        let timer = storage.get_active_timer().unwrap().unwrap();
+        assert_eq!(timer.client_id, 10);
+        assert_eq!(timer.project_id, 100);
+        let memory = storage.get_selection_memory().unwrap();
+        assert_eq!(memory.projects.get(&10), Some(&100));
+        assert_eq!(memory.activities.get(&100), Some(&200));
+        let filter = storage.get_log_filter().unwrap();
+        assert_eq!(filter.client_ids, vec![10]);
+        assert_eq!(filter.project_ids, vec![100, 102]);
         fs::remove_dir_all(dir).ok();
     }
 

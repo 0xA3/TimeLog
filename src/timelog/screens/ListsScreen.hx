@@ -366,6 +366,7 @@ class ListsScreen {
 				);
 				content.appendChild(row);
 			}
+			app.updateTrayMenu();
 		}
 
 		function renderProjects(list:Array<Project>):Void {
@@ -386,6 +387,7 @@ class ListsScreen {
 				);
 				content.appendChild(row);
 			}
+			app.updateTrayMenu();
 		}
 
 		function renderActivities(list:Array<Activity>):Void {
